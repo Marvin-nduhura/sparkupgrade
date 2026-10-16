@@ -8,10 +8,21 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatCurrency(amount: number, symbol = "UGX"): string {
   if (isNaN(amount)) return `${symbol} 0`;
-  return `${symbol} ${new Intl.NumberFormat("en-UG", {
+  const sign = amount < 0 ? "−" : "";
+  return `${sign}${symbol} ${new Intl.NumberFormat("en-UG", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount)}`;
+  }).format(Math.abs(amount))}`;
+}
+
+/** Short UGX for cards. Always keeps the minus sign on deficits. */
+export function formatCompactUGX(amount: number): string {
+  if (isNaN(amount)) return "0";
+  const sign = amount < 0 ? "−" : "";
+  const abs = Math.abs(amount);
+  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(1)}M`;
+  if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(0)}K`;
+  return `${sign}${Math.round(abs)}`;
 }
 
 export function formatDate(date: Date | string): string {

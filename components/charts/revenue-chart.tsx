@@ -8,14 +8,7 @@ import {
 import { useTheme } from "next-themes";
 import { Loader2 } from "lucide-react";
 
-const MOCK_DATA = [
-  { month: "Apr", received: 8500000, spent: 6200000 },
-  { month: "May", received: 12000000, spent: 9800000 },
-  { month: "Jun", received: 9500000, spent: 7100000 },
-  { month: "Jul", received: 15000000, spent: 11500000 },
-  { month: "Aug", received: 11000000, spent: 8900000 },
-  { month: "Sep", received: 13500000, spent: 10200000 },
-];
+const EMPTY: { month: string; received: number; spent: number }[] = [];
 
 function formatUGX(value: number) {
   if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
@@ -47,17 +40,25 @@ export function RevenueChart() {
     queryKey: ["revenue-chart"],
     queryFn: async () => {
       const res = await fetch("/api/analytics/revenue");
-      if (!res.ok) return MOCK_DATA;
+      if (!res.ok) return { data: EMPTY };
       return res.json();
     },
   });
 
-  const chartData = data?.data || MOCK_DATA;
+  const chartData = data?.data || EMPTY;
 
   if (isLoading) {
     return (
       <div className="h-56 flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!chartData.length) {
+    return (
+      <div className="h-56 flex items-center justify-center text-sm text-muted-foreground text-center px-4">
+        No money-received or spend records in the last six months.
       </div>
     );
   }
@@ -98,7 +99,7 @@ export function RevenueChart() {
           <Area
             type="monotone"
             dataKey="received"
-            name="Received"
+            name="Money received"
             stroke="#22c55e"
             strokeWidth={2.5}
             fill="url(#received)"
@@ -108,7 +109,7 @@ export function RevenueChart() {
           <Area
             type="monotone"
             dataKey="spent"
-            name="Spent"
+            name="Committed spend"
             stroke="#f97316"
             strokeWidth={2.5}
             fill="url(#spent)"

@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         date: reportDate,
         projects: [],
-        summary: { totalReceived: 0, totalSpent: 0, totalUsage: 0 },
+        summary: { totalReceived: 0, totalSpent: 0, totalUsage: 0, sitesWithActivity: 0, sitesWithNoActivity: 0 },
       });
     }
 
@@ -45,11 +45,17 @@ export async function GET(req: NextRequest) {
       projectIds.map(async (pid) => {
         const project = await prisma.project.findUnique({
           where: { id: pid },
-          select: { id: true, name: true, location: true, status: true },
+          select: {
+            id: true, name: true, location: true, status: true, budget: true,
+            assignments: {
+              where: { isActive: true },
+              include: { user: { select: { name: true } } },
+            },
+          },
         });
         if (!project) return null;
 
-        const [received, purchases, utilities, charges, otherExpenses, usageRecords] = await Promise.all([
+        const [received, purchases, utilities, charges, otherExpenses, usageRecords, dailyNotes] = await Promise.all([
           prisma.moneyReceived.findMany({
             where: { projectId: pid, receivedDate: dateWhere },
             include: { receivedBy: { select: { name: true } } },
@@ -84,6 +90,11 @@ export async function GET(req: NextRequest) {
             },
             orderBy: { usedDate: "desc" },
           }),
+          prisma.dailyReport.findMany({
+            where: { projectId: pid, reportDate: dateWhere },
+            include: { author: { select: { name: true } } },
+            orderBy: { createdAt: "desc" },
+          }),
         ]);
 
         const totalReceived = received.reduce((s, r) => s + r.amount, 0);
@@ -92,18 +103,29 @@ export async function GET(req: NextRequest) {
           utilities.reduce((s, u) => s + u.amount, 0) +
           charges.reduce((s, c) => s + c.amount, 0) +
           otherExpenses.reduce((s, o) => s + o.amount, 0);
+        const hasActivity =
+          received.length + purchases.length + utilities.length + charges.length +
+          otherExpenses.length + usageRecords.length + dailyNotes.length > 0;
 
         return {
-          project,
+          project: {
+            ...project,
+            currentManagers: project.assignments.map((a) => ({ name: a.user.name })),
+          },
           received,
           purchases,
           utilities,
           charges,
           otherExpenses,
           usageRecords,
+          dailyNotes,
+          hasActivity,
+          missingReceipts: purchases.filter((p) => !p.receiptId).length,
           totals: {
             received: totalReceived,
             spent: totalSpent,
+            cashPaid: purchases.reduce((s, p) => s + p.amountPaid, 0),
+            amountDue: purchases.reduce((s, p) => s + p.amountDue, 0),
             purchases: purchases.reduce((s, p) => s + p.totalAmount, 0),
             utilities: utilities.reduce((s, u) => s + u.amount, 0),
             charges: charges.reduce((s, c) => s + c.amount, 0),
@@ -120,9 +142,21 @@ export async function GET(req: NextRequest) {
       totalReceived: validReports.reduce((s, r) => s + r.totals.received, 0),
       totalSpent: validReports.reduce((s, r) => s + r.totals.spent, 0),
       totalUsage: validReports.reduce((s, r) => s + r.totals.usageItems, 0),
+      amountDue: validReports.reduce((s, r) => s + r.totals.amountDue, 0),
+      sitesWithActivity: validReports.filter((r) => r.hasActivity).length,
+      sitesWithNoActivity: validReports.filter((r) => !r.hasActivity).length,
     };
 
-    return NextResponse.json({ date: reportDate, projects: validReports, summary });
+    return NextResponse.json({
+      date: reportDate,
+      meta: {
+        generatedAt: new Date().toISOString(),
+        generatedBy: session.user.name,
+        basis: "This daily log lists money, purchases, site costs, and materials recorded on the selected calendar day. Sites with no rows still appear so a blank day is visible and must be explained if work happened.",
+      },
+      projects: validReports,
+      summary,
+    });
   } catch (err) {
     return handleApiError(err);
   }

@@ -52,8 +52,8 @@ export default function ProjectReportsPage() {
     <div className="page-container">
       <div className="section-header">
         <div>
-          <h1 className="text-2xl font-display font-bold">Project Reports</h1>
-          <p className="text-sm text-muted-foreground">Individual project performance reports</p>
+          <h1 className="text-2xl font-display font-bold">Project accountability</h1>
+          <p className="text-sm text-muted-foreground">Lifetime funds vs committed spend (purchases, utilities, charges, other site costs) and the named site manager</p>
         </div>
       </div>
 
@@ -61,7 +61,11 @@ export default function ProjectReportsPage() {
         {isLoading ? Array.from({length:6}).map((_,i)=><div key={i} className="skeleton h-44 rounded-2xl"/>) :
           projects.map((proj: any, i: number) => {
             const totalReceived = proj.moneyReceived?.reduce((s: number, m: any) => s+m.amount, 0) || 0;
-            const totalSpent = proj.purchases?.reduce((s: number, p: any) => s+p.totalAmount, 0) || 0;
+            const totalSpent =
+              (proj.purchases?.reduce((s: number, p: any) => s+p.totalAmount, 0) || 0) +
+              (proj.utilities?.reduce((s: number, u: any) => s+u.amount, 0) || 0) +
+              (proj.charges?.reduce((s: number, c: any) => s+c.amount, 0) || 0) +
+              (proj.otherExpenses?.reduce((s: number, o: any) => s+o.amount, 0) || 0);
             const balance = totalReceived - totalSpent;
             const managers = proj.assignments?.filter((a: any) => a.isActive) || [];
             return (
@@ -86,12 +90,12 @@ export default function ProjectReportsPage() {
                     <p className="text-xs font-bold text-green-600">{totalReceived>=1e6?`${(totalReceived/1e6).toFixed(1)}M`:`${(totalReceived/1e3).toFixed(0)}K`}</p>
                   </div>
                   <div className="p-1.5 bg-red-50 dark:bg-red-950/20 rounded-lg">
-                    <p className="text-[10px] text-muted-foreground">Spent</p>
+                    <p className="text-[10px] text-muted-foreground">Committed</p>
                     <p className="text-xs font-bold text-red-500">{totalSpent>=1e6?`${(totalSpent/1e6).toFixed(1)}M`:`${(totalSpent/1e3).toFixed(0)}K`}</p>
                   </div>
                   <div className={cn("p-1.5 rounded-lg", balance>=0?"bg-blue-50 dark:bg-blue-950/20":"bg-red-50 dark:bg-red-950/20")}>
                     <p className="text-[10px] text-muted-foreground">Balance</p>
-                    <p className={cn("text-xs font-bold", balance>=0?"text-blue-600":"text-red-500")}>{Math.abs(balance)>=1e6?`${(Math.abs(balance)/1e6).toFixed(1)}M`:`${(Math.abs(balance)/1e3).toFixed(0)}K`}</p>
+                    <p className={cn("text-xs font-bold", balance>=0?"text-blue-600":"text-red-500")}>{(balance<0?"−":"")}{Math.abs(balance)>=1e6?`${(Math.abs(balance)/1e6).toFixed(1)}M`:Math.abs(balance)>=1e3?`${(Math.abs(balance)/1e3).toFixed(0)}K`:String(Math.round(Math.abs(balance)))}</p>
                   </div>
                 </div>
                 {managers.length > 0 && (

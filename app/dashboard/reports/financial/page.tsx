@@ -8,6 +8,10 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
+import {
+  ExceptionsPanel, GlossaryPanel, HelpTip, MetricCard, OwnerLine, PeriodNarrative,
+  ReportMeta, FundUseBar,
+} from "@/components/reports/accountability-ui";
 
 export default function FinancialReportPage() {
   const router = useRouter();
@@ -67,8 +71,8 @@ export default function FinancialReportPage() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Financial Report</h1>
-          <p className="text-sm text-muted-foreground">Detailed income &amp; expense analysis</p>
+          <h1 className="text-2xl font-display font-bold">Financial report</h1>
+          <p className="text-sm text-muted-foreground">Funds in, committed spend, opening/closing position, and who owns each site</p>
         </div>
         <div className="flex gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
@@ -95,30 +99,38 @@ export default function FinancialReportPage() {
         <div className="flex items-center justify-center py-20 mt-4"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
       ) : (
         <div className="space-y-6 mt-4">
-          {/* Summary */}
+          <ReportMeta
+            periodStart={s.period?.start || reportData?.meta?.period?.start}
+            periodEnd={s.period?.end || reportData?.meta?.period?.end}
+            generatedAt={reportData?.meta?.generatedAt}
+            filters={[projectId ? "One project" : "All visible projects"]}
+            includeOffice={reportData?.meta?.includeOffice}
+          />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { label: "Balance B/F", value: s.balanceBroughtForward || 0, color: "text-slate-600", bg: "bg-slate-50 dark:bg-slate-900/30" },
-              { label: "Total Received", value: s.totalReceived || 0, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
-              { label: "Total Spent", value: s.totalSpent || 0, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20" },
-              { label: "Closing Balance", value: s.closingBalance || ((s.totalReceived || 0) - (s.totalSpent || 0)), color: ((s.closingBalance || (s.totalReceived || 0) - (s.totalSpent || 0))) >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20" },
-            ].map(c => (
-              <div key={c.label} className={cn("p-4 rounded-2xl border border-border", c.bg)}>
-                <p className="text-xs text-muted-foreground">{c.label}</p>
-                <p className={cn("text-xl font-bold font-display mt-1", c.color)}>{formatCurrency(c.value as number)}</p>
-              </div>
-            ))}
+            <MetricCard label="Balance brought forward" value={s.balanceBroughtForward || 0} help="bbf" color="text-slate-600" bg="bg-slate-50 dark:bg-slate-900/30" />
+            <MetricCard label="Money received this period" value={s.totalReceived || 0} help="received" color="text-green-600" bg="bg-green-50 dark:bg-green-950/20" />
+            <MetricCard label="Committed spend this period" value={s.totalSpent || 0} help="spent" color="text-red-500" bg="bg-red-50 dark:bg-red-950/20" />
+            <MetricCard label="Closing funds position" value={s.closingBalance ?? ((s.totalReceived || 0) - (s.totalSpent || 0))} help="closing" color={(s.closingBalance ?? 0) >= 0 ? "text-blue-600" : "text-red-500"} bg="bg-blue-50 dark:bg-blue-950/20" />
           </div>
+          <PeriodNarrative
+            received={s.totalReceived || 0}
+            spent={s.totalSpent || 0}
+            closing={s.closingBalance ?? ((s.totalReceived || 0) - (s.totalSpent || 0))}
+            priorReceived={s.prior?.received}
+            priorSpent={s.prior?.spent}
+            amountDue={s.amountDue}
+          />
+          <ExceptionsPanel items={reportData?.exceptions || []} />
 
           {/* Breakdown sub-totals */}
           {reportData?.breakdown && (
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {[
-                { label: "Purchases", value: reportData.breakdown.purchases || 0, color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-950/20" },
+                { label: "Purchases (order value)", value: reportData.breakdown.purchases || 0, color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-950/20" },
                 { label: "Utilities", value: reportData.breakdown.utilities || 0, color: "text-yellow-600", bg: "bg-yellow-50 dark:bg-yellow-950/20" },
-                { label: "Charges", value: reportData.breakdown.charges || 0, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-950/20" },
-                { label: "Other", value: reportData.breakdown.otherExpenses || 0, color: "text-pink-600", bg: "bg-pink-50 dark:bg-pink-950/20" },
-                { label: "Office", value: reportData.breakdown.officeExpenses || 0, color: "text-cyan-600", bg: "bg-cyan-50 dark:bg-cyan-950/20" },
+                { label: "Site charges", value: reportData.breakdown.charges || 0, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-950/20" },
+                { label: "Other site costs", value: reportData.breakdown.otherExpenses || 0, color: "text-pink-600", bg: "bg-pink-50 dark:bg-pink-950/20" },
+                { label: "Office expenses", value: reportData.breakdown.officeExpenses || 0, color: "text-cyan-600", bg: "bg-cyan-50 dark:bg-cyan-950/20" },
               ].map(item => (
                 <div key={item.label} className={cn("p-3 rounded-xl text-center border border-border", item.bg)}>
                   <p className={cn("font-bold text-sm", item.color)}>{formatCurrency(item.value)}</p>
@@ -131,49 +143,50 @@ export default function FinancialReportPage() {
           {/* Project breakdown */}
           {projects.length > 0 && (
             <div className="bg-card border border-border rounded-2xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-border"><h3 className="font-semibold">Project Breakdown</h3></div>
+              <div className="px-5 py-4 border-b border-border">
+                <h3 className="font-semibold">Project breakdown</h3>
+                <p className="text-xs text-muted-foreground">Totals in this table are sites only. Office income/expenses sit outside these rows. Closing funds include the opening balance.</p>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full data-table">
                   <thead><tr>
-                    <th className="text-left">Project</th>
+                    <th className="text-left">Project / owner</th>
                     <th className="text-right">Received</th>
-                    <th className="text-right">Spent</th>
-                    <th className="text-right">Balance</th>
-                    <th className="text-right">Purchases</th>
-                    <th className="text-center">Utilization</th>
+                    <th className="text-right">Committed spend</th>
+                    <th className="text-right">Period balance</th>
+                    <th className="text-right">Still owing</th>
+                    <th className="text-center">Share of funds used<HelpTip metric="fundUse" /></th>
                   </tr></thead>
                   <tbody>
                     {projects.map((proj: any) => {
                       const bal = proj.received - proj.spent;
-                      const pct = proj.received > 0 ? Math.round((proj.spent / proj.received) * 100) : 0;
                       return (
                         <tr key={proj.id} className="hover:bg-muted/20">
-                          <td className="font-medium">{proj.name}</td>
+                          <td>
+                            <p className="font-medium">{proj.name}</p>
+                            <OwnerLine managers={proj.currentManagers} />
+                          </td>
                           <td className="text-right text-green-600 font-semibold">{formatCurrency(proj.received)}</td>
                           <td className="text-right text-red-500 font-semibold">{formatCurrency(proj.spent)}</td>
-                          <td className={cn("text-right font-bold", bal >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(Math.abs(bal))}</td>
-                          <td className="text-right">{proj.purchaseCount}</td>
-                          <td className="text-center">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 progress-bar">
-                                <div className="progress-bar-fill" style={{ width: `${Math.min(pct, 100)}%`, background: pct > 90 ? "#ef4444" : pct > 70 ? "#f59e0b" : "#22c55e" }} />
-                              </div>
-                              <span className="text-xs text-muted-foreground w-8">{pct}%</span>
-                            </div>
-                          </td>
+                          <td className={cn("text-right font-bold", bal >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(bal)}</td>
+                          <td className="text-right">{formatCurrency(proj.amountDue || 0)}</td>
+                          <td><FundUseBar spent={proj.spent} received={proj.received} /></td>
                         </tr>
                       );
                     })}
                     <tr className="bg-muted/30 font-bold">
-                      <td>TOTAL</td>
-                      <td className="text-right text-green-600">{formatCurrency(projects.reduce((s: number, p: any) => s + p.received, 0))}</td>
-                      <td className="text-right text-red-500">{formatCurrency(projects.reduce((s: number, p: any) => s + p.spent, 0))}</td>
-                      <td className={cn("text-right", (s.totalReceived || 0) - (s.totalSpent || 0) >= 0 ? "text-blue-600" : "text-red-500")}>{formatCurrency(Math.abs((s.totalReceived || 0) - (s.totalSpent || 0)))}</td>
-                      <td className="text-right">{projects.reduce((s: number, p: any) => s + p.purchaseCount, 0)}</td>
+                      <td>Sites subtotal (not including opening balance)</td>
+                      <td className="text-right text-green-600">{formatCurrency(projects.reduce((sum: number, p: any) => sum + p.received, 0))}</td>
+                      <td className="text-right text-red-500">{formatCurrency(projects.reduce((sum: number, p: any) => sum + p.spent, 0))}</td>
+                      <td className="text-right">{formatCurrency(projects.reduce((sum: number, p: any) => sum + (p.received - p.spent), 0))}</td>
+                      <td className="text-right">{formatCurrency(projects.reduce((sum: number, p: any) => sum + (p.amountDue || 0), 0))}</td>
                       <td />
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div className="p-4 border-t border-border">
+                <GlossaryPanel />
               </div>
             </div>
           )}

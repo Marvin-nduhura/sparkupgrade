@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { handleApiError } from "@/lib/errors";
 import { format } from "date-fns";
 import { getPeriodDates } from "@/lib/dates";
+import { ACCOUNTING_BASIS } from "@/lib/accountability";
 
 export async function GET(req: NextRequest) {
   try {
@@ -43,6 +44,10 @@ export async function GET(req: NextRequest) {
     const dateWhere = { gte: start, lte: end };
     const before = { lt: start };
 
+    const includeOffice = session.user.role !== "SITE_MANAGER";
+    const emptyOfficeList: any[] = [];
+    const emptyOfficeAgg = { _sum: { amount: 0 } };
+
     const [received, purchases, utilities, charges, otherExpenses, officeExpenses, officeIncome,
       recvBefore, purchBefore, utilBefore, chargeBefore, otherBefore, officeBefore, officeIncomeBefore] = await Promise.all([
       prisma.moneyReceived.findMany({ where: { projectId: { in: ids }, receivedDate: dateWhere }, include: { project: { select: { name: true } }, receivedBy: { select: { name: true } } }, orderBy: { receivedDate: "desc" } }),
@@ -50,15 +55,15 @@ export async function GET(req: NextRequest) {
       prisma.utility.findMany({ where: { projectId: { in: ids }, usageDate: dateWhere }, include: { project: { select: { name: true } } } }),
       prisma.siteCharge.findMany({ where: { projectId: { in: ids }, chargeDate: dateWhere }, include: { project: { select: { name: true } } } }),
       prisma.otherExpense.findMany({ where: { projectId: { in: ids }, expenseDate: dateWhere }, include: { project: { select: { name: true } } } }),
-      prisma.officeExpense.findMany({ where: { expenseDate: dateWhere }, include: { user: { select: { name: true } } } }),
-      prisma.officeIncome.findMany({ where: { receivedDate: dateWhere }, include: { recordedBy: { select: { name: true } } }, orderBy: { receivedDate: "desc" } }),
+      includeOffice ? prisma.officeExpense.findMany({ where: { expenseDate: dateWhere }, include: { user: { select: { name: true } } } }) : Promise.resolve(emptyOfficeList),
+      includeOffice ? prisma.officeIncome.findMany({ where: { receivedDate: dateWhere }, include: { recordedBy: { select: { name: true } } }, orderBy: { receivedDate: "desc" } }) : Promise.resolve(emptyOfficeList),
       prisma.moneyReceived.aggregate({ where: { projectId: { in: ids }, receivedDate: before }, _sum: { amount: true } }),
       prisma.purchase.aggregate({ where: { projectId: { in: ids }, purchaseDate: before }, _sum: { totalAmount: true } }),
       prisma.utility.aggregate({ where: { projectId: { in: ids }, usageDate: before }, _sum: { amount: true } }),
       prisma.siteCharge.aggregate({ where: { projectId: { in: ids }, chargeDate: before }, _sum: { amount: true } }),
       prisma.otherExpense.aggregate({ where: { projectId: { in: ids }, expenseDate: before }, _sum: { amount: true } }),
-      prisma.officeExpense.aggregate({ where: { expenseDate: before }, _sum: { amount: true } }),
-      prisma.officeIncome.aggregate({ where: { receivedDate: before }, _sum: { amount: true } }),
+      includeOffice ? prisma.officeExpense.aggregate({ where: { expenseDate: before }, _sum: { amount: true } }) : Promise.resolve(emptyOfficeAgg),
+      includeOffice ? prisma.officeIncome.aggregate({ where: { receivedDate: before }, _sum: { amount: true } }) : Promise.resolve(emptyOfficeAgg),
     ]);
 
     // Inventory usage for daily reports
@@ -84,10 +89,13 @@ export async function GET(req: NextRequest) {
     const balance = bbf + totalReceived - totalSpent;
 
     const company = await prisma.companySettings.findFirst();
+    const amountDue = purchases.reduce((s, p) => s + p.amountDue, 0);
+    const amountPaid = purchases.reduce((s, p) => s + p.amountPaid, 0);
     const ctx = {
       company, received, purchases, utilities, charges, otherExpenses, officeExpenses, officeIncome,
       usageRecords, projects, totalReceived, totalProjectReceived, totalOfficeIncome,
       totalPurchases, totalUtilities, totalCharges, totalOther, totalOffice, totalSpent, bbf, balance,
+      amountDue, amountPaid, includeOffice,
       period: { start, end }, generatedBy: session.user.name as string, reportType,
     };
 
@@ -124,19 +132,23 @@ export async function GET(req: NextRequest) {
       const ws = wb.addWorksheet("Summary");
       addSheetHeader(ws, "BuildSpark Report – Summary");
       const rows = [
-        ["Balance Brought Forward (UGX)", bbf],
-        ["Total Money Received (UGX)", totalReceived],
-        ["  — Project Funds Received", ctx.totalProjectReceived || totalReceived],
-        ["  — Office Income", ctx.totalOfficeIncome || 0],
+        ["Balance brought forward (UGX)", bbf],
+        ["Money received this period (UGX)", totalReceived],
+        ["  — Project funds received", ctx.totalProjectReceived || 0],
+        ["  — Office income", ctx.totalOfficeIncome || 0],
         ["", ""],
-        ["Purchases (UGX)", totalPurchases],
+        ["Purchases — committed order value (UGX)", totalPurchases],
+        ["  — Cash paid on those purchases", ctx.amountPaid || 0],
+        ["  — Still owing suppliers (already in committed)", ctx.amountDue || 0],
         ["Utilities (UGX)", totalUtilities],
-        ["Site Charges (UGX)", totalCharges],
-        ["Other Expenses (UGX)", totalOther],
-        ["Office Expenses (UGX)", totalOffice],
-        ["Total Spent (UGX)", totalSpent],
+        ["Site charges (UGX)", totalCharges],
+        ["Other expenses (UGX)", totalOther],
+        ["Office expenses (UGX)", totalOffice],
+        ["Total committed spend (UGX)", totalSpent],
         ["", ""],
-        ["Closing Balance (UGX)", balance],
+        ["Closing funds position (UGX)", balance],
+        ["", ""],
+        ["How to read this", ACCOUNTING_BASIS],
       ];
       rows.forEach(([label, value]) => {
         const r = ws.addRow([label, value]);
@@ -262,8 +274,8 @@ export async function GET(req: NextRequest) {
 // ── HTML/PDF builder ─────────────────────────────────────────────────────────
 function buildHtml(ctx: any) {
   const { company, received, purchases, utilities, charges, otherExpenses, officeExpenses, officeIncome,
-    usageRecords, totalReceived, totalPurchases, totalUtilities, totalCharges, totalOther,
-    totalOffice, totalSpent, bbf, balance, period, generatedBy, reportType } = ctx;
+    usageRecords, totalReceived, totalProjectReceived, totalOfficeIncome, totalPurchases, totalUtilities, totalCharges, totalOther,
+    totalOffice, totalSpent, bbf, balance, period, generatedBy, reportType, amountDue, amountPaid, includeOffice, projects } = ctx;
 
   const C = (n: number) => `UGX ${n.toLocaleString()}`;
   const D = (d: any) => format(new Date(d), "dd/MM/yyyy");
@@ -352,16 +364,23 @@ td{padding:8px 10px;border-bottom:1px solid #f1f5f9}
   <p>Generated: ${format(new Date(),"dd MMM yyyy, HH:mm")} by ${generatedBy}</p>
 </div>
 <div class="summary">
-  <div class="card"><h3>Balance B/F</h3><div class="val slate">${C(bbf)}</div></div>
-  <div class="card"><h3>Total Received</h3><div class="val green">${C(totalReceived)}</div></div>
-  <div class="card"><h3>Total Spent</h3><div class="val red">${C(totalSpent)}</div></div>
-  <div class="card"><h3>Net Balance</h3><div class="val ${balance>=0?"blue":"red"}">${balance<0?"-":""}${C(Math.abs(balance))}</div></div>
+  <div class="card"><h3>Balance brought forward</h3><div class="val slate">${C(bbf)}</div></div>
+  <div class="card"><h3>Money received this period</h3><div class="val green">${C(totalReceived)}</div></div>
+  <div class="card"><h3>Committed spend this period</h3><div class="val red">${C(totalSpent)}</div></div>
+  <div class="card"><h3>Closing funds position</h3><div class="val ${balance>=0?"blue":"red"}">${balance<0?"-":""}${C(Math.abs(balance))}</div></div>
 </div>
+<p style="font-size:11px;color:#64748b;margin-bottom:20px">${ACCOUNTING_BASIS}${includeOffice===false?" Office income and expenses are excluded from this site-manager export.":""}</p>
+${(amountDue||0)>0?`<p style="font-size:12px;margin-bottom:16px;padding:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px">Still owing suppliers on purchases in this period: <b>${C(amountDue)}</b> (already inside committed spend). Cash paid on those purchases: <b>${C(amountPaid||0)}</b>.</p>`:""}
+${projects?.length?`<div class="section"><h2>Who is accountable</h2><table><thead><tr><th>Project</th><th>Location</th><th>Current site manager(s)</th></tr></thead><tbody>${projects.map((p:any)=>{
+  const current=(p.assignments||[]).filter((a:any)=>a.isActive!==false);
+  const names=current.map((a:any)=>a.user?.name).filter(Boolean);
+  return `<tr><td>${p.name}</td><td>${p.location||"—"}</td><td>${names.length?names.join(", "):"None assigned"}</td></tr>`;
+}).join("")}</tbody></table></div>`:""}
 <div class="section">
   <h2>💵 Money Received (${received.length})</h2>
   <table><thead><tr><th>Date</th><th>Project</th><th>Source</th><th>Method</th><th>Received By</th><th>Reference</th><th class="amt">Amount (UGX)</th></tr></thead>
   <tbody>${receivedRows}</tbody>
-  <tfoot><tr><td colspan="6"><b>Total</b></td><td class="amt green"><b>${C(totalReceived)}</b></td></tr></tfoot>
+  <tfoot><tr><td colspan="6"><b>Total project funds</b></td><td class="amt green"><b>${C(totalProjectReceived ?? received.reduce((s:number,r:any)=>s+r.amount,0))}</b></td></tr></tfoot>
   </table>
 </div>
 <div class="section">
@@ -378,9 +397,9 @@ ${officeExpenses.length>0?`<div class="section"><h2>🏢 Office Expenses (${offi
 ${(officeIncome||[]).length>0?`<div class="section"><h2>💼 Office Income (${officeIncome.length})</h2><table><thead><tr><th>Date</th><th>Source</th><th>Method</th><th>Reference</th><th>By</th><th class="amt">Amount (UGX)</th></tr></thead><tbody>${officeIncomeRows}</tbody><tfoot><tr><td colspan="5"><b>Total</b></td><td class="amt green"><b>${C((officeIncome||[]).reduce((s:number,o:any)=>s+o.amount,0))}</b></td></tr></tfoot></table></div>`:""}
 ${usageRecords.length>0?`<div class="section"><h2>📦 Inventory Usage (${usageRecords.length})</h2><table><thead><tr><th>Date</th><th>Item</th><th>Unit</th><th>Type</th><th class="amt">Qty</th><th>Recorded By</th><th>Notes</th></tr></thead><tbody>${usageRows}</tbody></table></div>`:""}
 <div class="closing">
-  <h2>Closing Balance (${format(period.end,"dd MMM yyyy")})</h2>
+  <h2>Closing funds position (${format(period.end,"dd MMM yyyy")})</h2>
   <div class="big">${balance<0?"-":""}${C(Math.abs(balance))}</div>
-  <p style="opacity:.8;margin-top:8px;font-size:13px">${balance>=0?"Surplus — Income exceeds expenditure":"Deficit — Expenditure exceeds income"}</p>
+  <p style="opacity:.8;margin-top:8px;font-size:13px">${balance>=0?"Surplus — recorded funds cover committed spend":"Deficit — committed spend exceeds recorded funds"}</p>
 </div>
 <div class="footer">
   <p>🏗️ <strong>BuildSpark</strong> – ${company?.companyName||"Spark Construction Limited"} | Confidential</p>
@@ -416,15 +435,16 @@ tfoot td{font-weight:bold;background:#f8fafc}
 <h2>Summary</h2>
 <table>
 <tr><th>Metric</th><th>Amount (UGX)</th></tr>
-<tr><td>Balance Brought Forward</td><td>${C(bbf)}</td></tr>
-<tr><td>Total Money Received</td><td class="green">${C(totalReceived)}</td></tr>
-<tr><td>Total Spent</td><td class="red">${C(totalSpent)}</td></tr>
-<tr><td><strong>Closing Balance</strong></td><td class="${balance>=0?"blue":"red"}"><strong>${C(balance)}</strong></td></tr>
+<tr><td>Balance brought forward</td><td>${C(bbf)}</td></tr>
+<tr><td>Money received this period</td><td class="green">${C(totalReceived)}</td></tr>
+<tr><td>Committed spend this period</td><td class="red">${C(totalSpent)}</td></tr>
+<tr><td><strong>Closing funds position</strong></td><td class="${balance>=0?"blue":"red"}"><strong>${C(balance)}</strong></td></tr>
 </table>
-<h2>Money Received</h2>
+<p style="font-size:11px;color:#64748b">Purchases are counted at full order value. Unpaid supplier balances are already inside committed spend. ${ctx.includeOffice===false?"Office income and expenses are excluded.":""}</p>
+<h2>Money Received (projects)</h2>
 <table><tr><th>Date</th><th>Project</th><th>Source</th><th>Method</th><th>Amount (UGX)</th></tr>
 ${received.map((r: any) => `<tr><td>${D(r.receivedDate)}</td><td>${r.project?.name}</td><td>${r.source}</td><td>${r.paymentMethod?.replace(/_/g," ")}</td><td class="green">${C(r.amount)}</td></tr>`).join("")}
-<tfoot><tr><td colspan="4"><b>Total</b></td><td class="green"><b>${C(totalReceived)}</b></td></tr></tfoot>
+<tfoot><tr><td colspan="4"><b>Total project funds</b></td><td class="green"><b>${C(ctx.totalProjectReceived ?? received.reduce((s:number,r:any)=>s+r.amount,0))}</b></td></tr></tfoot>
 </table>
 <h2>Purchases</h2>
 <table><tr><th>Date</th><th>Project</th><th>Items</th><th>Total</th><th>Paid</th><th>Due</th></tr>

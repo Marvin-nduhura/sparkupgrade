@@ -16,11 +16,16 @@ export default async function DashboardPage() {
 
   try {
     if (role === "SYSTEM_ADMIN" || role === "ACCOUNTANT") {
-      const [projects, totalReceived, totalSpent, pendingRequests, users] =
+      const [projects, totalReceived, purchases, utilities, charges, other, officeExp, officeInc, pendingRequests, users] =
         await Promise.all([
           prisma.project.count({ where: { status: "ACTIVE" } }),
           prisma.moneyReceived.aggregate({ _sum: { amount: true } }),
           prisma.purchase.aggregate({ _sum: { totalAmount: true } }),
+          prisma.utility.aggregate({ _sum: { amount: true } }),
+          prisma.siteCharge.aggregate({ _sum: { amount: true } }),
+          prisma.otherExpense.aggregate({ _sum: { amount: true } }),
+          prisma.officeExpense.aggregate({ _sum: { amount: true } }),
+          prisma.officeIncome.aggregate({ _sum: { amount: true } }),
           prisma.request.count({ where: { status: "PENDING" } }),
           prisma.user.count({ where: { isActive: true } }),
         ]);
@@ -39,8 +44,13 @@ export default async function DashboardPage() {
 
       stats = {
         activeProjects: projects,
-        totalReceived: totalReceived._sum.amount || 0,
-        totalSpent: totalSpent._sum.totalAmount || 0,
+        totalReceived: (totalReceived._sum.amount || 0) + (officeInc._sum.amount || 0),
+        totalSpent:
+          (purchases._sum.totalAmount || 0) +
+          (utilities._sum.amount || 0) +
+          (charges._sum.amount || 0) +
+          (other._sum.amount || 0) +
+          (officeExp._sum.amount || 0),
         pendingRequests,
         activeUsers: users,
       };
@@ -54,6 +64,9 @@ export default async function DashboardPage() {
               _count: { select: { purchases: true, requests: true } },
               moneyReceived: { select: { amount: true } },
               purchases: { select: { totalAmount: true, amountPaid: true, amountDue: true } },
+              utilities: { select: { amount: true } },
+              charges: { select: { amount: true } },
+              otherExpenses: { select: { amount: true } },
             },
           },
         },
@@ -81,7 +94,11 @@ export default async function DashboardPage() {
       }, 0);
 
       const totalSpent = myProjects.reduce((sum, p) => {
-        return sum + p.project.purchases.reduce((s, pur) => s + pur.totalAmount, 0);
+        const purch = p.project.purchases.reduce((s, pur) => s + pur.totalAmount, 0);
+        const util = p.project.utilities.reduce((s, u) => s + u.amount, 0);
+        const ch = p.project.charges.reduce((s, c) => s + c.amount, 0);
+        const oth = p.project.otherExpenses.reduce((s, o) => s + o.amount, 0);
+        return sum + purch + util + ch + oth;
       }, 0);
 
       stats = {

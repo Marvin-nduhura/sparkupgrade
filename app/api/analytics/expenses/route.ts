@@ -18,19 +18,21 @@ export async function GET(req: NextRequest) {
       projectWhere.projectId = { in: assignments.map(a => a.projectId) };
     }
 
+    const includeOffice = session.user.role !== "SITE_MANAGER" && !projectId;
+
     const [purchasesAgg, utilitiesAgg, chargesAgg, otherAgg, officeAgg] = await Promise.all([
       prisma.purchase.aggregate({ where: projectWhere, _sum: { totalAmount: true } }),
       prisma.utility.aggregate({ where: projectWhere, _sum: { amount: true } }),
       prisma.siteCharge.aggregate({ where: projectWhere, _sum: { amount: true } }),
       prisma.otherExpense.aggregate({ where: projectWhere, _sum: { amount: true } }),
-      prisma.officeExpense.aggregate({ _sum: { amount: true } }),
+      includeOffice ? prisma.officeExpense.aggregate({ _sum: { amount: true } }) : Promise.resolve({ _sum: { amount: 0 } }),
     ]);
 
     const data = [
-      { category: "Materials", amount: purchasesAgg._sum.totalAmount || 0 },
+      { category: "Purchases", amount: purchasesAgg._sum.totalAmount || 0 },
       { category: "Utilities", amount: utilitiesAgg._sum.amount || 0 },
-      { category: "Charges", amount: chargesAgg._sum.amount || 0 },
-      { category: "Other", amount: otherAgg._sum.amount || 0 },
+      { category: "Site charges", amount: chargesAgg._sum.amount || 0 },
+      { category: "Other site costs", amount: otherAgg._sum.amount || 0 },
       { category: "Office", amount: officeAgg._sum.amount || 0 },
     ].filter(d => d.amount > 0);
 

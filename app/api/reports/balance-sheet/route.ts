@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { handleApiError, requireRole } from "@/lib/errors";
 import { endOfDay, parseISO } from "date-fns";
+import { ACCOUNTING_BASIS, buildProjectExceptions } from "@/lib/accountability";
 
 export async function GET(req: NextRequest) {
   try {
@@ -34,7 +35,16 @@ export async function GET(req: NextRequest) {
       prisma.otherExpense.aggregate({ where: { expenseDate: dateBefore }, _sum: { amount: true } }),
       prisma.officeExpense.aggregate({ where: { expenseDate: dateBefore }, _sum: { amount: true } }),
       prisma.officeIncome.aggregate({ where: { receivedDate: dateBefore }, _sum: { amount: true } }),
-      prisma.project.findMany({ select: { id: true, name: true, status: true, location: true }, orderBy: { name: "asc" } }),
+      prisma.project.findMany({
+        select: {
+          id: true, name: true, status: true, location: true, budget: true,
+          assignments: {
+            where: { isActive: true },
+            include: { user: { select: { name: true } } },
+          },
+        },
+        orderBy: { name: "asc" },
+      }),
     ]);
 
     const projectIncomeTotal = totalReceived._sum.amount || 0;
@@ -68,11 +78,13 @@ export async function GET(req: NextRequest) {
         const spent = purchases + utilities + charges + otherExp;
         const balance = received - spent;
 
+        const currentManagers = proj.assignments.map((a) => ({ name: a.user.name }));
         return {
           id: proj.id,
           name: proj.name,
           status: proj.status,
           location: proj.location,
+          budget: proj.budget,
           received,
           purchases,
           utilities,
@@ -81,31 +93,60 @@ export async function GET(req: NextRequest) {
           spent,
           balance,
           amountDue: purch._sum.amountDue || 0,
+          amountPaid: purch._sum.amountPaid || 0,
           purchaseCount: purch._count,
+          currentManagers,
         };
       })
     );
 
     const income = [
-      { label: "Funds Received from Projects", amount: projectIncomeTotal },
-      { label: "Office Income (Admin/Non-project)", amount: officeIncomeTotal },
-      { label: "TOTAL INCOME", amount: totalIncome, isTotal: true },
-    ].filter(r => r.amount > 0 || r.isTotal);
+      { label: "Money received on projects", amount: projectIncomeTotal },
+      { label: "Office income (not tied to a project)", amount: officeIncomeTotal },
+      { label: "Total money in", amount: totalIncome, isTotal: true },
+    ];
 
     const expenditure = [
-      { label: "Materials & Purchases", amount: purchaseAmount },
+      { label: "Purchases (full order value)", amount: purchaseAmount },
       { label: "Utilities", amount: utilitiesAmount },
-      { label: "Site Charges", amount: chargesAmount },
-      { label: "Other Site Expenses", amount: otherAmount },
-      { label: "Office Expenses", amount: officeAmount },
-      { label: "TOTAL EXPENDITURE", amount: totalExpenditure, isTotal: true },
-      { label: "Outstanding Payables (unpaid balances)", amount: outstandingPayables, isSubtotal: true },
-    ].filter(r => r.amount > 0);
+      { label: "Site charges", amount: chargesAmount },
+      { label: "Other site expenses", amount: otherAmount },
+      { label: "Office expenses", amount: officeAmount },
+      { label: "Total committed spend", amount: totalExpenditure, isTotal: true },
+    ];
+
+    const exceptions = projectBreakdowns.flatMap((p) =>
+      buildProjectExceptions({
+        id: p.id,
+        name: p.name,
+        received: p.received,
+        spent: p.spent,
+        amountDue: p.amountDue,
+        budget: p.budget,
+        lifetimeSpent: p.spent,
+        currentManagers: p.currentManagers,
+      })
+    );
 
     return NextResponse.json({
       balanceSheet: {
-        income, expenditure, netPosition, outstandingPayables,
-        asOf, projectCount: projectsData.length, projectBreakdowns,
+        title: "Statement of funds (management view)",
+        income,
+        expenditure,
+        netPosition,
+        outstandingPayables,
+        cashPaidOnPurchases: purchasesTotal._sum.amountPaid || 0,
+        asOf,
+        projectCount: projectsData.length,
+        projectBreakdowns,
+        exceptions,
+      },
+      meta: {
+        generatedAt: new Date().toISOString(),
+        generatedBy: session.user.name,
+        basis: ACCOUNTING_BASIS,
+        disclaimer:
+          "This is not a statutory balance sheet. It does not list bank cash, inventory assets, or all liabilities — only funds and costs recorded in BuildSpark up to the as-of date. Unpaid purchase balances are shown separately; they are already included in committed spend.",
       },
     });
   } catch (err) { return handleApiError(err); }

@@ -18,11 +18,12 @@ export default function FinancesPage() {
   const s = summary?.summary || {};
   const breakdown = summary?.breakdown || {};
 
+  const closing = s.closingBalance ?? ((s.totalReceived || 0) - (s.totalSpent || 0));
   const cards = [
-    { label: "Money Received", value: s.totalReceived || 0, icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20", href: "/dashboard/finances/received" },
-    { label: "Total Expenses", value: s.totalSpent || 0, icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20", href: "/dashboard/finances/expenses" },
-    { label: "Net Balance", value: (s.totalReceived || 0) - (s.totalSpent || 0), icon: DollarSign, color: (s.totalReceived || 0) - (s.totalSpent || 0) >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20", href: "/dashboard/reports" },
-    { label: "Transfers", value: 0, icon: Send, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-950/20", href: "/dashboard/finances/transfers" },
+    { label: "Money received this month", value: s.totalReceived || 0, icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20", href: "/dashboard/finances/received" },
+    { label: "Committed spend this month", value: s.totalSpent || 0, icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20", href: "/dashboard/finances/expenses" },
+    { label: "Closing funds (incl. opening)", value: closing, icon: DollarSign, color: closing >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20", href: "/dashboard/reports" },
+    { label: "Still owing suppliers", value: s.amountDue || 0, icon: Send, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-950/20", href: "/dashboard/purchases" },
   ];
 
   const links = [
@@ -37,7 +38,7 @@ export default function FinancesPage() {
       <div className="section-header">
         <div>
           <h1 className="text-2xl font-display font-bold">Finances</h1>
-          <p className="text-sm text-muted-foreground">This month's financial overview</p>
+          <p className="text-sm text-muted-foreground">This calendar month. Closing funds include the opening balance, not just money in minus spend this month.</p>
         </div>
       </div>
 

@@ -9,6 +9,10 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
+import {
+  ExceptionsPanel, GlossaryPanel, MetricCard, OwnerLine, PeriodNarrative,
+  ReportMeta, FundUseBar,
+} from "@/components/reports/accountability-ui";
 
 export default function SiteManagerReportPage() {
   const [ps, setPs] = useState<PeriodState>({
@@ -65,8 +69,8 @@ export default function SiteManagerReportPage() {
     <div className="page-container">
       <div className="section-header">
         <div>
-          <h1 className="text-2xl font-bold font-display">My Reports</h1>
-          <p className="text-sm text-muted-foreground">Daily, weekly, monthly &amp; custom site reports</p>
+          <h1 className="text-2xl font-bold font-display">My site accountability</h1>
+          <p className="text-sm text-muted-foreground">Money you received, costs you committed, and anything still unpaid on your assigned sites</p>
         </div>
         <div className="flex gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
@@ -95,23 +99,29 @@ export default function SiteManagerReportPage() {
         </div>
       ) : (
         <div className="space-y-4 mt-4">
-          {/* Summary cards */}
+          <ReportMeta
+            periodStart={s.period?.start || report?.meta?.period?.start}
+            periodEnd={s.period?.end || report?.meta?.period?.end}
+            generatedAt={report?.meta?.generatedAt}
+            includeOffice={false}
+            filters={[projectId ? "One assigned project" : "All my assigned projects"]}
+          />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { label: "Money Received", value: s.totalReceived || 0, icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
-              { label: "Total Spent", value: s.totalSpent || 0, icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20" },
-              { label: "Balance", value: Math.abs((s.totalReceived || 0) - (s.totalSpent || 0)), icon: DollarSign, color: (s.totalReceived || 0) - (s.totalSpent || 0) >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20" },
-              { label: "Purchases", value: s.purchaseCount || 0, icon: Package, color: "text-primary", bg: "bg-primary/5", isCurrency: false },
-            ].map(card => (
-              <div key={card.label} className={cn("p-4 rounded-2xl border border-border", card.bg)}>
-                <card.icon className={cn("w-5 h-5 mb-2", card.color)} />
-                <p className={cn("text-xl font-bold font-display", card.color)}>
-                  {(card as any).isCurrency === false ? card.value : formatCurrency(card.value as number)}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">{card.label}</p>
-              </div>
-            ))}
+            <MetricCard label="Opening balance" value={s.balanceBroughtForward || 0} help="bbf" color="text-slate-600" bg="bg-slate-50 dark:bg-slate-900/30" />
+            <MetricCard label="Money received this period" value={s.totalReceived || 0} help="received" color="text-green-600" bg="bg-green-50 dark:bg-green-950/20" />
+            <MetricCard label="Committed spend" value={s.totalSpent || 0} help="spent" color="text-red-500" bg="bg-red-50 dark:bg-red-950/20" />
+            <MetricCard label="Closing funds" value={s.closingBalance ?? ((s.totalReceived || 0) - (s.totalSpent || 0))} help="closing" color={(s.closingBalance ?? 0) >= 0 ? "text-blue-600" : "text-red-500"} bg="bg-blue-50 dark:bg-blue-950/20" />
           </div>
+          <PeriodNarrative
+            received={s.totalReceived || 0}
+            spent={s.totalSpent || 0}
+            closing={s.closingBalance ?? ((s.totalReceived || 0) - (s.totalSpent || 0))}
+            priorReceived={s.prior?.received}
+            priorSpent={s.prior?.spent}
+            amountDue={s.amountDue}
+            officeNote="Office income and office expenses are not in this site view."
+          />
+          <ExceptionsPanel items={report?.exceptions || []} />
 
           {/* Expense breakdown sub-totals */}
           {(breakdown.purchases || breakdown.utilities || breakdown.charges) && (
@@ -130,13 +140,12 @@ export default function SiteManagerReportPage() {
             </div>
           )}
 
-          {/* Balance note */}
-          {(s.totalReceived || 0) > (s.totalSpent || 0) && (
-            <div className="p-4 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-2xl">
-              <p className="text-sm font-semibold text-green-700 dark:text-green-400">
-                💰 Balance Carried Forward: {formatCurrency((s.totalReceived || 0) - (s.totalSpent || 0))}
+          {(s.amountDue || 0) > 0 && (
+            <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-2xl">
+              <p className="text-sm font-semibold text-amber-700">
+                Still owing suppliers: {formatCurrency(s.amountDue)}
               </p>
-              <p className="text-xs text-green-600 mt-0.5">Unspent funds from received money for this period</p>
+              <p className="text-xs text-muted-foreground mt-0.5">This is the unpaid part of purchases already counted in committed spend — not extra spend on top.</p>
             </div>
           )}
 
@@ -146,7 +155,6 @@ export default function SiteManagerReportPage() {
               <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">Project Breakdown</h3>
               {projects.map((proj: any) => {
                 const bal = proj.received - proj.spent;
-                const pct = proj.received > 0 ? Math.round((proj.spent / proj.received) * 100) : 0;
                 return (
                   <div key={proj.id} className="bg-card border border-border rounded-2xl p-4">
                     <div className="flex items-start justify-between mb-3">
@@ -154,9 +162,12 @@ export default function SiteManagerReportPage() {
                         <p className="font-bold">{proj.name}</p>
                         <span className={cn("text-[10px]", proj.status === "ACTIVE" ? "badge-success" : "badge-warning")}>{proj.status}</span>
                       </div>
-                      <p className={cn("text-sm font-bold", bal >= 0 ? "text-blue-600" : "text-red-500")}>
-                        {bal >= 0 ? "Surplus" : "Deficit"}: {formatCurrency(Math.abs(bal))}
-                      </p>
+                      <div className="text-right">
+                        <p className={cn("text-sm font-bold", bal >= 0 ? "text-blue-600" : "text-red-500")}>
+                          {bal >= 0 ? "Surplus" : "Deficit"}: {formatCurrency(bal)}
+                        </p>
+                        <OwnerLine managers={proj.currentManagers} />
+                      </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-center mb-3">
                       <div className="p-2 bg-green-50 dark:bg-green-950/20 rounded-xl">
@@ -172,19 +183,17 @@ export default function SiteManagerReportPage() {
                         <p className="text-sm font-bold text-primary">{proj.purchaseCount}</p>
                       </div>
                     </div>
-                    {proj.received > 0 && (
-                      <div>
-                        <div className="progress-bar">
-                          <div className="progress-bar-fill" style={{ width: `${Math.min(pct, 100)}%`, background: pct > 90 ? "#ef4444" : pct > 70 ? "#f59e0b" : undefined }} />
-                        </div>
-                        <p className="text-[10px] text-muted-foreground mt-1">{pct}% utilized</p>
-                      </div>
-                    )}
+                    <div>
+                      <p className="text-[10px] text-muted-foreground mb-1">Share of this period&apos;s funds used (not budget)</p>
+                      <FundUseBar spent={proj.spent} received={proj.received} />
+                    </div>
                   </div>
                 );
               })}
             </div>
           )}
+
+          <GlossaryPanel />
 
           {projects.length === 0 && (
             <div className="py-16 text-center">

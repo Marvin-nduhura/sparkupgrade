@@ -32,8 +32,9 @@ const tabs = [
   { id: "team", label: "Team", icon: Users },
 ];
 
-export function ProjectDetailContent({ project, session, totalReceived, totalSpent }: {
+export function ProjectDetailContent({ project, session, totalReceived, totalSpent, totals }: {
   project: any; session: Session; totalReceived: number; totalSpent: number;
+  totals?: { purchases: number; cashPaid: number; amountDue: number; utilities: number; charges: number; otherExpenses: number };
 }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [viewReceipt, setViewReceipt] = useState("");
@@ -147,9 +148,9 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
         <div className="grid grid-cols-4 divide-x divide-border">
           {[
             { label: "Received", value: formatCurrency(totalReceived), color: "text-green-600", sub: "" },
-            { label: "Spent", value: formatCurrency(totalSpent), color: "text-red-500", sub: "" },
-            { label: "Balance", value: formatCurrency(Math.abs(balance)), color: balance >= 0 ? "text-blue-600" : "text-red-500", sub: balance < 0 ? "deficit" : "surplus" },
-            { label: "Purchases", value: String(project._count?.purchases || 0), color: "text-primary", sub: "items" },
+            { label: "Committed spend", value: formatCurrency(totalSpent), color: "text-red-500", sub: "" },
+            { label: "Funds left", value: formatCurrency(balance), color: balance >= 0 ? "text-blue-600" : "text-red-500", sub: balance < 0 ? "deficit" : "surplus" },
+            { label: "Purchases", value: String(project._count?.purchases || 0), color: "text-primary", sub: "orders" },
           ].map(s => (
             <div key={s.label} className="p-3 text-center">
               <p className={cn("text-sm sm:text-base font-bold font-display leading-tight", s.color)}>{s.value}</p>
@@ -163,7 +164,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
               <motion.div className="progress-bar-fill" initial={{ width: 0 }} animate={{ width: `${Math.min(spendPct, 100)}%` }} transition={{ duration: 1, ease: "easeOut" }}
                 style={{ background: spendPct > 90 ? "linear-gradient(90deg,#ef4444,#dc2626)" : spendPct > 70 ? "linear-gradient(90deg,#f59e0b,#ea580c)" : undefined }} />
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1">{spendPct}% of received funds utilized</p>
+            <p className="text-[10px] text-muted-foreground mt-1">{spendPct}% of lifetime funds received is committed (not budget). Lists below show recent rows only; these totals are complete.</p>
           </div>
         )}
       </div>
@@ -241,7 +242,8 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
               <div className="space-y-4">
                 <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
                   <div className="p-4">
-                    <h3 className="font-semibold text-sm mb-3">Money Received ({project.moneyReceived?.length})</h3>
+                    <h3 className="font-semibold text-sm mb-3">Recent money received</h3>
+                    <p className="text-[11px] text-muted-foreground mb-3">Recent rows only. Lifetime total is in the summary below.</p>
                     {project.moneyReceived?.length === 0 ? (
                       <p className="text-sm text-muted-foreground text-center py-4">No funds received yet</p>
                     ) : (
@@ -261,12 +263,14 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
                 </div>
                 <div className="bg-card border border-border rounded-2xl p-4 space-y-2">
                   {[
-                    { label: "Total Received", value: totalReceived, color: "text-green-600" },
-                    { label: "Total Purchases", value: project.purchases?.reduce((s: number, p: any) => s + p.totalAmount, 0) || 0, color: "text-red-500" },
-                    { label: "Utilities", value: project.utilities?.reduce((s: number, u: any) => s + u.amount, 0) || 0, color: "text-amber-600" },
-                    { label: "Charges", value: project.charges?.reduce((s: number, c: any) => s + c.amount, 0) || 0, color: "text-orange-600" },
-                    { label: "Other Expenses", value: project.otherExpenses?.reduce((s: number, o: any) => s + o.amount, 0) || 0, color: "text-purple-600" },
-                    { label: "Net Balance", value: balance, color: balance >= 0 ? "text-blue-600" : "text-red-600", bold: true },
+                    { label: "Lifetime money received", value: totalReceived, color: "text-green-600" },
+                    { label: "Purchases (order value)", value: totals?.purchases ?? 0, color: "text-red-500" },
+                    { label: "Cash paid on purchases", value: totals?.cashPaid ?? 0, color: "text-green-700" },
+                    { label: "Still owing suppliers", value: totals?.amountDue ?? 0, color: "text-amber-600" },
+                    { label: "Utilities", value: totals?.utilities ?? 0, color: "text-amber-600" },
+                    { label: "Site charges", value: totals?.charges ?? 0, color: "text-orange-600" },
+                    { label: "Other site costs", value: totals?.otherExpenses ?? 0, color: "text-purple-600" },
+                    { label: "Funds remaining", value: balance, color: balance >= 0 ? "text-blue-600" : "text-red-600", bold: true },
                   ].map(row => (
                     <div key={row.label} className={cn("flex justify-between py-1.5 text-sm", row.bold && "border-t border-border mt-2 pt-2 font-bold")}>
                       <span className={row.bold ? "" : "text-muted-foreground"}>{row.label}</span>
@@ -334,7 +338,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
                   <div className="px-4 py-3 border-b border-border flex items-center gap-2">
                     <Zap className="w-4 h-4 text-amber-500" />
                     <h3 className="font-semibold text-sm">Utilities</h3>
-                    <span className="ml-auto text-xs font-bold text-amber-600">{formatCurrency(project.utilities?.reduce((s: number, u: any) => s + u.amount, 0) || 0)}</span>
+                    <span className="ml-auto text-xs font-bold text-amber-600">{formatCurrency(totals?.utilities ?? 0)}</span>
                   </div>
                   <div className="divide-y divide-border">
                     {!project.utilities?.length
@@ -356,7 +360,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
                   <div className="px-4 py-3 border-b border-border flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-orange-500" />
                     <h3 className="font-semibold text-sm">Site Charges</h3>
-                    <span className="ml-auto text-xs font-bold text-orange-600">{formatCurrency(project.charges?.reduce((s: number, c: any) => s + c.amount, 0) || 0)}</span>
+                    <span className="ml-auto text-xs font-bold text-orange-600">{formatCurrency(totals?.charges ?? 0)}</span>
                   </div>
                   <div className="divide-y divide-border">
                     {!project.charges?.length
@@ -378,7 +382,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
                   <div className="px-4 py-3 border-b border-border flex items-center gap-2">
                     <ExternalLink className="w-4 h-4 text-purple-500" />
                     <h3 className="font-semibold text-sm">Other Expenses</h3>
-                    <span className="ml-auto text-xs font-bold text-purple-600">{formatCurrency(project.otherExpenses?.reduce((s: number, o: any) => s + o.amount, 0) || 0)}</span>
+                    <span className="ml-auto text-xs font-bold text-purple-600">{formatCurrency(totals?.otherExpenses ?? 0)}</span>
                   </div>
                   <div className="divide-y divide-border">
                     {!project.otherExpenses?.length

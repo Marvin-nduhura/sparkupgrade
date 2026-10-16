@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
+import { GlossaryPanel, MetricCard, ReportMeta } from "@/components/reports/accountability-ui";
 
 export default function DailyReportPage() {
   const [reportDate, setReportDate] = useState(new Date().toISOString().split("T")[0]);
@@ -65,8 +66,8 @@ export default function DailyReportPage() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Daily Report</h1>
-          <p className="text-sm text-muted-foreground">Site activity for {format(new Date(reportDate + "T00:00:00"), "EEEE, dd MMM yyyy")}</p>
+          <h1 className="text-2xl font-display font-bold">Daily accountability log</h1>
+          <p className="text-sm text-muted-foreground">What was received, bought, and used on {format(new Date(reportDate + "T00:00:00"), "EEEE, dd MMM yyyy")} — blank sites still appear</p>
         </div>
         <div className="flex gap-2">
           <button onClick={() => refetch()} className="p-2 hover:bg-muted rounded-xl transition-colors" title="Refresh">
@@ -104,32 +105,29 @@ export default function DailyReportPage() {
       ) : projectReports.length === 0 ? (
         <div className="py-20 text-center">
           <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-20" />
-          <p className="text-muted-foreground font-medium">No activity on this date</p>
-          <p className="text-xs text-muted-foreground mt-1">No transactions or usage records found for {format(new Date(reportDate + "T00:00:00"), "dd MMM yyyy")}</p>
+          <p className="text-muted-foreground font-medium">No projects in your view</p>
+          <p className="text-xs text-muted-foreground mt-1">Assign a site manager to a project before a daily log can be produced.</p>
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Day summary */}
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { label: "Total Received", value: summary.totalReceived || 0, icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
-              { label: "Total Spent", value: summary.totalSpent || 0, icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20" },
-              { label: "Items Used", value: summary.totalUsage || 0, icon: Package, color: "text-orange-600", bg: "bg-orange-50 dark:bg-orange-950/20", isCurrency: false },
-            ].map(card => (
-              <div key={card.label} className={cn("p-4 rounded-2xl border border-border text-center", card.bg)}>
-                <card.icon className={cn("w-5 h-5 mx-auto mb-1", card.color)} />
-                <p className={cn("text-xl font-bold font-display", card.color)}>
-                  {(card as any).isCurrency === false ? card.value : formatCurrency(card.value as number)}
-                </p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
-              </div>
-            ))}
+          <ReportMeta
+            periodStart={reportDate}
+            periodEnd={reportDate}
+            generatedAt={report?.meta?.generatedAt}
+            filters={[projectId ? "One project" : "All projects in this view"]}
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <MetricCard label="Money received today" value={summary.totalReceived || 0} help="received" color="text-green-600" bg="bg-green-50 dark:bg-green-950/20" />
+            <MetricCard label="Committed spend today" value={summary.totalSpent || 0} help="spent" color="text-red-500" bg="bg-red-50 dark:bg-red-950/20" />
+            <MetricCard label="Material use records" value={summary.totalUsage || 0} isCurrency={false} color="text-orange-600" bg="bg-orange-50 dark:bg-orange-950/20" hint="Count of items used, not restocks" />
+            <MetricCard label="Sites with no log" value={summary.sitesWithNoActivity || 0} isCurrency={false} color={(summary.sitesWithNoActivity || 0) > 0 ? "text-amber-600" : "text-green-600"} bg="bg-amber-50 dark:bg-amber-950/20" hint="If work happened, it has not been recorded" />
           </div>
 
           {/* Per-project sections */}
           {projectReports.map((pr: any) => (
             <ProjectDaySection key={pr.project.id} projectReport={pr} onViewReceipt={setViewReceiptUrl} />
           ))}
+          <GlossaryPanel />
         </div>
       )}
 
@@ -150,17 +148,37 @@ function ProjectDaySection({ projectReport: pr, onViewReceipt }: { projectReport
         <div>
           <h3 className="font-bold">{project.name}</h3>
           <p className="text-white/70 text-xs">{project.location}</p>
+          <p className="text-white/70 text-xs mt-0.5">
+            Accountable: {(project.currentManagers || []).map((m: any) => m.name).join(", ") || "None assigned"}
+          </p>
         </div>
         <div className="text-right">
-          <p className="text-sm text-white/70">Balance</p>
+          <p className="text-sm text-white/70">Today&apos;s funds movement</p>
           <p className={cn("text-lg font-black", totals.received - totals.spent >= 0 ? "" : "text-red-300")}>
-            {formatCurrency(Math.abs(totals.received - totals.spent))}
-            <span className="text-xs text-white/70 ml-1">{totals.received - totals.spent >= 0 ? "surplus" : "deficit"}</span>
+            {formatCurrency(totals.received - totals.spent)}
+            <span className="text-xs text-white/70 ml-1">{totals.received - totals.spent >= 0 ? "in surplus" : "overspent today"}</span>
           </p>
         </div>
       </div>
 
       <div className="p-4 space-y-3">
+        {!pr.hasActivity && (
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-sm">
+            <p className="font-medium text-amber-700">No money, purchases, costs, or materials were logged on this day.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">If the site worked, the manager should record it. Silence is visible on purpose.</p>
+          </div>
+        )}
+        {pr.dailyNotes?.length > 0 && (
+          <div className="p-3 rounded-xl bg-muted/40 border border-border space-y-2">
+            <p className="text-[10px] font-semibold uppercase text-muted-foreground">Written daily notes</p>
+            {pr.dailyNotes.map((n: any) => (
+              <div key={n.id}>
+                <p className="text-sm">{n.summary || "—"}</p>
+                <p className="text-[11px] text-muted-foreground">By {n.author?.name || "Unknown"}</p>
+              </div>
+            ))}
+          </div>
+        )}
         {/* Money Received */}
         {received.length > 0 && (
           <Collapsible

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { handleApiError } from "@/lib/errors";
 import { getPeriodDates } from "@/lib/dates";
+import { ACCOUNTING_BASIS, buildProjectExceptions } from "@/lib/accountability";
 
 export async function GET(req: NextRequest) {
   try {
@@ -25,7 +26,13 @@ export async function GET(req: NextRequest) {
 
     const projects = await prisma.project.findMany({
       where: projectWhere,
-      select: { id: true, name: true, location: true, status: true },
+      select: {
+        id: true, name: true, location: true, status: true, budget: true,
+        assignments: {
+          where: { isActive: true },
+          include: { user: { select: { name: true } } },
+        },
+      },
       orderBy: { name: "asc" },
     });
     const ids = projects.map((p) => p.id);
@@ -71,10 +78,43 @@ export async function GET(req: NextRequest) {
     const closingBalance = bbf + totalReceived - totalSpent;
 
     const company = await prisma.companySettings.findFirst();
+    const missingPurchaseReceipts = purchases.filter((p) => !p.receiptId).length;
+    const missingOtherReceipts =
+      utilities.filter((u) => !u.receiptId).length +
+      charges.filter((c) => !c.receiptId).length +
+      otherExpenses.filter((o) => !o.receiptId).length +
+      officeExpenses.filter((o) => !o.receiptId).length;
+
+    const exceptions = projects.flatMap((proj) => {
+      const recv = received.filter((r) => r.projectId === proj.id).reduce((s, r) => s + r.amount, 0);
+      const purchList = purchases.filter((p) => p.projectId === proj.id);
+      const spent =
+        purchList.reduce((s, p) => s + p.totalAmount, 0) +
+        utilities.filter((u) => u.projectId === proj.id).reduce((s, u) => s + u.amount, 0) +
+        charges.filter((c) => c.projectId === proj.id).reduce((s, c) => s + c.amount, 0) +
+        otherExpenses.filter((o) => o.projectId === proj.id).reduce((s, o) => s + o.amount, 0);
+      return buildProjectExceptions({
+        id: proj.id,
+        name: proj.name,
+        received: recv,
+        spent,
+        amountDue: purchList.reduce((s, p) => s + p.amountDue, 0),
+        budget: proj.budget,
+        currentManagers: proj.assignments.map((a) => ({ name: a.user.name })),
+        missingReceipts: purchList.filter((p) => !p.receiptId).length,
+      });
+    });
 
     return NextResponse.json({
       period: { start, end },
       company,
+      meta: {
+        generatedAt: new Date().toISOString(),
+        generatedBy: session.user.name,
+        includeOffice: true,
+        basis: ACCOUNTING_BASIS,
+        projectFilter: projectId || null,
+      },
       summary: {
         bbf,
         totalReceived,
@@ -89,7 +129,10 @@ export async function GET(req: NextRequest) {
         totalAmountDue,
         totalAmountPaid,
         closingBalance,
+        missingPurchaseReceipts,
+        missingOtherReceipts,
       },
+      exceptions,
       received,
       purchases,
       utilities,

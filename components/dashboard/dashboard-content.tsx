@@ -65,7 +65,7 @@ export function DashboardContent({
       suffix: "sites",
     },
     {
-      label: "Total Received",
+      label: "Money received (all time)",
       value: formatCurrency(stats.totalReceived || 0),
       icon: TrendingUp,
       color: "from-green-500 to-emerald-600",
@@ -74,7 +74,7 @@ export function DashboardContent({
       href: "/dashboard/finances/received",
     },
     {
-      label: "Total Spent",
+      label: "Committed spend (all time)",
       value: formatCurrency(stats.totalSpent || 0),
       icon: TrendingDown,
       color: "from-red-500 to-rose-600",
@@ -83,13 +83,12 @@ export function DashboardContent({
       href: "/dashboard/purchases",
     },
     {
-      label: "Balance",
-      value: formatCurrency(Math.abs(balance)),
+      label: "Funds remaining",
+      value: formatCurrency(balance),
       icon: DollarSign,
       color: balance >= 0 ? "from-blue-500 to-indigo-600" : "from-red-500 to-rose-600",
       textColor: balance >= 0 ? "text-blue-600" : "text-red-600",
       bgColor: balance >= 0 ? "bg-blue-50 dark:bg-blue-950/30" : "bg-red-50 dark:bg-red-950/30",
-      prefix: balance < 0 ? "-" : "",
       href: "/dashboard/finances",
     },
     {
@@ -167,9 +166,9 @@ export function DashboardContent({
         >
           <div className="flex items-center justify-between mb-3">
             <div>
-              <p className="font-semibold text-sm">Budget Utilization</p>
+              <p className="font-semibold text-sm">Share of funds used</p>
               <p className="text-xs text-muted-foreground">
-                {formatCurrency(stats.totalSpent || 0)} of {formatCurrency(stats.totalReceived || 0)} spent
+                {formatCurrency(stats.totalSpent || 0)} committed of {formatCurrency(stats.totalReceived || 0)} received — not project budget
               </p>
             </div>
             <span className={cn(

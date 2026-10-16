@@ -13,6 +13,9 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
+import {
+  ExceptionsPanel, GlossaryPanel, MetricCard, PeriodNarrative, ReportMeta,
+} from "@/components/reports/accountability-ui";
 
 function ReceiptIcon({ receipt, onView }: { receipt: any; onView: (url: string) => void }) {
   if (!receipt?.fileUrl) return null;
@@ -44,6 +47,7 @@ function CollapsiblePurchase({ purchase, onViewReceipt }: { purchase: any; onVie
         <div className={cn("w-1.5 h-1.5 rounded-full flex-shrink-0", isPaid ? "bg-green-500" : "bg-amber-500")} />
         <span className="flex-1 text-sm font-medium truncate">
           {purchase.project?.name} — {purchase.items?.map((i: any) => i.item?.name).filter(Boolean).join(", ") || "Purchase"}
+          {purchase.purchasedBy?.name ? ` · by ${purchase.purchasedBy.name}` : ""}
         </span>
         <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(purchase.purchaseDate)}</span>
         <ReceiptIcon receipt={purchase.receipt} onView={onViewReceipt} />
@@ -218,8 +222,8 @@ export default function ComprehensiveReportPage() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Comprehensive Report</h1>
-          <p className="text-sm text-muted-foreground">Full company-wide financial report with all transactions</p>
+          <h1 className="text-2xl font-display font-bold">Line-by-line accountability</h1>
+          <p className="text-sm text-muted-foreground">Every receipt, purchase, and cost with who recorded it — plus exceptions that need an owner</p>
         </div>
         <div className="flex gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
@@ -247,21 +251,26 @@ export default function ComprehensiveReportPage() {
         <div className="flex items-center justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
       ) : (
         <div className="space-y-6 mt-4">
-          {/* Summary cards */}
+          <ReportMeta
+            periodStart={report?.period?.start || report?.meta?.period?.start}
+            periodEnd={report?.period?.end || report?.meta?.period?.end}
+            generatedAt={report?.meta?.generatedAt}
+            includeOffice
+            filters={[projectId ? "One project" : "All projects"]}
+          />
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { label: "Balance B/F", value: s.bbf || 0, icon: DollarSign, color: "text-slate-600", bg: "bg-slate-50 dark:bg-slate-900/30" },
-              { label: "Total Received", value: s.totalReceived || 0, icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
-              { label: "Total Spent", value: s.totalSpent || 0, icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20" },
-              { label: "Closing Balance", value: s.closingBalance || 0, icon: DollarSign, color: (s.closingBalance || 0) >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20" },
-            ].map(stat => (
-              <div key={stat.label} className={cn("p-4 rounded-2xl border border-border", stat.bg)}>
-                <stat.icon className={cn("w-4 h-4 mb-1.5", stat.color)} />
-                <p className={cn("text-xl font-bold font-display", stat.color)}>{formatCurrency(stat.value)}</p>
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
-              </div>
-            ))}
+            <MetricCard label="Balance brought forward" value={s.bbf || 0} help="bbf" color="text-slate-600" bg="bg-slate-50 dark:bg-slate-900/30" />
+            <MetricCard label="Money received this period" value={s.totalReceived || 0} help="received" color="text-green-600" bg="bg-green-50 dark:bg-green-950/20" hint={(s.totalOfficeIncome || 0) > 0 ? `Projects ${formatCurrency(s.totalProjectReceived || 0)} + office ${formatCurrency(s.totalOfficeIncome)}` : undefined} />
+            <MetricCard label="Committed spend this period" value={s.totalSpent || 0} help="spent" color="text-red-500" bg="bg-red-50 dark:bg-red-950/20" />
+            <MetricCard label="Closing funds position" value={s.closingBalance || 0} help="closing" color={(s.closingBalance || 0) >= 0 ? "text-blue-600" : "text-red-500"} bg="bg-blue-50 dark:bg-blue-950/20" />
           </div>
+          <PeriodNarrative
+            received={s.totalReceived || 0}
+            spent={s.totalSpent || 0}
+            closing={s.closingBalance || 0}
+            amountDue={s.totalAmountDue}
+          />
+          <ExceptionsPanel items={report?.exceptions || []} />
 
           {/* Expense breakdown */}
           <div className="bg-card border border-border rounded-2xl p-4">
@@ -292,10 +301,13 @@ export default function ComprehensiveReportPage() {
               ))}
             </div>
             {(s.totalAmountDue || 0) > 0 && (
-              <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl text-sm flex items-center justify-between">
-                <span className="text-amber-700 dark:text-amber-400 font-medium">⚠ Outstanding Purchase Dues</span>
+              <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl text-sm flex items-center justify-between gap-3">
+                <span className="text-amber-700 dark:text-amber-400 font-medium">Still owing suppliers (already inside committed spend, not extra)</span>
                 <span className="font-bold text-amber-700">{formatCurrency(s.totalAmountDue)}</span>
               </div>
+            )}
+            {(s.missingPurchaseReceipts || 0) > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">{s.missingPurchaseReceipts} purchase(s) have no receipt file attached. Amounts are still included.</p>
             )}
           </div>
 
@@ -310,7 +322,7 @@ export default function ComprehensiveReportPage() {
               { key: "project", label: "Project", render: (r: any) => r.project?.name },
               { key: "source", label: "Source" },
               { key: "paymentMethod", label: "Method", render: (r: any) => r.paymentMethod?.replace(/_/g, " ") },
-              { key: "receivedBy", label: "Received By", render: (r: any) => r.receivedBy?.name },
+              { key: "receivedBy", label: "Accountable (received by)", render: (r: any) => r.receivedBy?.name },
               { key: "reference", label: "Ref", render: (r: any) => r.reference || "—" },
               { key: "receipt", label: "Receipt", render: (r: any) => <ReceiptIcon receipt={r.receipt} onView={setViewReceiptUrl} /> },
               { key: "amount", label: "Amount", className: "text-right font-bold text-green-600", render: (r: any) => formatCurrency(r.amount) },
@@ -430,18 +442,20 @@ export default function ComprehensiveReportPage() {
               <div><p className="text-white/70 text-xs mb-1">− Spent</p><p className="text-xl font-black">{formatCurrency(s.totalSpent || 0)}</p></div>
               <div className={cn("rounded-xl p-2", (s.closingBalance || 0) >= 0 ? "bg-white/20" : "bg-red-500/40")}>
                 <p className="text-white/70 text-xs mb-1">Closing Balance</p>
-                <p className="text-2xl font-black">{formatCurrency(Math.abs(s.closingBalance || 0))}</p>
+                <p className="text-2xl font-black">{formatCurrency(s.closingBalance || 0)}</p>
                 <p className="text-[10px] text-white/60">{(s.closingBalance || 0) >= 0 ? "Surplus" : "Deficit"}</p>
               </div>
             </div>
           </div>
 
           {/* Empty state */}
+          <GlossaryPanel />
+
           {received.length === 0 && officeIncome.length === 0 && purchases.length === 0 && utilities.length === 0 && (
             <div className="py-20 text-center">
               <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-20" />
               <p className="text-muted-foreground">No transactions found for this period</p>
-              <p className="text-xs text-muted-foreground mt-1">Try changing the date range or project filter</p>
+              <p className="text-xs text-muted-foreground mt-1">Try changing the date range or project filter. Opening balance can still be non-zero from earlier records.</p>
             </div>
           )}
         </div>

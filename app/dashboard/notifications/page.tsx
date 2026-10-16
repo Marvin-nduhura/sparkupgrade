@@ -82,9 +82,12 @@ export default function NotificationsPage() {
             const Icon = PRIORITY_ICON[notif.notification.priority] || Info;
             return (
               <motion.div key={notif.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
-                className={cn("bg-card border rounded-2xl p-4 flex gap-3 cursor-pointer hover:shadow-card transition-all", notif.isRead ? "border-border" : "border-primary/30 bg-primary/3")}>
+                className={cn("bg-card border rounded-2xl p-4 flex gap-3 cursor-pointer hover:shadow-card transition-all",
+                  notif.isRead ? "border-border" : "border-primary/30 bg-primary/3",
+                  notif.notification.priority === "URGENT" && !notif.isRead && "border-red-300 bg-red-50/30 dark:bg-red-950/10")}>
                 <div className="flex-shrink-0 mt-0.5">
-                  <div className={cn("w-8 h-8 rounded-xl flex items-center justify-center", notif.isRead ? "bg-muted" : "bg-primary/10")}>
+                  <div className={cn("w-8 h-8 rounded-xl flex items-center justify-center", notif.isRead ? "bg-muted" : "bg-primary/10",
+                    notif.notification.priority === "URGENT" && "bg-red-100 dark:bg-red-900/30")}>
                     <Icon className={cn("w-4 h-4", notif.isRead ? "text-muted-foreground" : PRIORITY_COLOR[notif.notification.priority])} />
                   </div>
                 </div>
@@ -105,7 +108,10 @@ export default function NotificationsPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{notif.notification.message}</p>
+                  {/* Show full message — important for mismatch details */}
+                  <p className="text-sm text-muted-foreground mt-0.5 whitespace-pre-line text-xs">
+                    {notif.notification.message}
+                  </p>
                   <div className="flex items-center gap-3 mt-1.5">
                     <p className="text-[10px] text-muted-foreground">{formatRelative(notif.notification.createdAt)}</p>
                     {notif.notification.project && (

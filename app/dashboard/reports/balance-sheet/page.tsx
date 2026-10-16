@@ -8,6 +8,7 @@ import {
   ChevronDown, ChevronUp, Building2, MapPin, ArrowLeft
 } from "lucide-react";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { ExceptionsPanel, GlossaryPanel, MetricCard, OwnerLine, ReportMeta } from "@/components/reports/accountability-ui";
 import { toast } from "sonner";
 import { format, getYear, getMonth, getDaysInMonth, startOfMonth, endOfMonth } from "date-fns";
 import { useRouter } from "next/navigation";
@@ -50,6 +51,7 @@ function ProjectBreakdownRow({ proj }: { proj: any }) {
           <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">
             <MapPin className="w-2.5 h-2.5" />{proj.location}
           </p>
+          <OwnerLine managers={proj.currentManagers} />
         </div>
         <div className="text-right flex-shrink-0 mr-2">
           <p className={cn("font-bold text-sm", bal >= 0 ? "text-blue-600" : "text-red-500")}>
@@ -180,8 +182,8 @@ export default function BalanceSheetPage() {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Balance Sheet</h1>
-          <p className="text-sm text-muted-foreground">Company financial position — as at {modeLabel}</p>
+          <h1 className="text-2xl font-display font-bold">Statement of funds</h1>
+          <p className="text-sm text-muted-foreground">Management view of money in vs committed spend as at {modeLabel} — not a statutory balance sheet</p>
         </div>
         <div className="flex gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
@@ -255,18 +257,32 @@ export default function BalanceSheetPage() {
       ) : (
         <div className="space-y-5">
           {/* Header card */}
+          <ReportMeta
+            asOf={bs.asOf || computedAsOf}
+            generatedAt={data?.meta?.generatedAt}
+            filters={[`As at ${modeLabel}`]}
+            includeOffice
+          />
           <div className="bg-gradient-brand rounded-2xl p-5 text-white text-center shadow-brand">
             <h2 className="text-lg font-display font-bold">Spark Construction Limited</h2>
-            <p className="text-white/80 text-sm mt-1">Balance Sheet as at {modeLabel}</p>
-            <p className="text-white/60 text-xs mt-0.5">{bs.projectCount || 0} projects · Figures in Uganda Shillings (UGX)</p>
+            <p className="text-white/80 text-sm mt-1">Statement of funds as at {modeLabel}</p>
+            <p className="text-white/60 text-xs mt-0.5">{bs.projectCount || 0} projects · Uganda Shillings (UGX) · BuildSpark records only</p>
           </div>
+          <p className="text-xs text-muted-foreground px-1">{data?.meta?.disclaimer}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <MetricCard label="Total money in" value={(bs.income || []).find((r: any) => r.isTotal)?.amount || 0} help="received" color="text-green-600" bg="bg-green-50 dark:bg-green-950/20" />
+            <MetricCard label="Total committed spend" value={(bs.expenditure || []).find((r: any) => r.isTotal)?.amount || 0} help="spent" color="text-red-500" bg="bg-red-50 dark:bg-red-950/20" />
+            <MetricCard label="Funds position" value={bs.netPosition || 0} help="netPosition" color={(bs.netPosition || 0) >= 0 ? "text-blue-600" : "text-red-500"} bg="bg-blue-50 dark:bg-blue-950/20" />
+            <MetricCard label="Still owing suppliers" value={bs.outstandingPayables || 0} help="amountDue" color="text-amber-600" bg="bg-amber-50 dark:bg-amber-950/20" hint="Already inside committed spend" />
+          </div>
+          <ExceptionsPanel items={bs.exceptions || []} />
 
           {/* Income & Expenditure columns */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="bg-card border border-border rounded-2xl overflow-hidden">
               <div className="px-5 py-3 bg-green-50 dark:bg-green-950/20 border-b border-border flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-green-600" />
-                <h3 className="font-bold text-green-700 dark:text-green-400">INCOME (Assets)</h3>
+                <h3 className="font-bold text-green-700 dark:text-green-400">Money in (recorded funds)</h3>
               </div>
               <div className="p-4 space-y-2">
                 {(bs.income || []).map((row: any) => (
@@ -285,7 +301,7 @@ export default function BalanceSheetPage() {
             <div className="bg-card border border-border rounded-2xl overflow-hidden">
               <div className="px-5 py-3 bg-red-50 dark:bg-red-950/20 border-b border-border flex items-center gap-2">
                 <TrendingDown className="w-4 h-4 text-red-500" />
-                <h3 className="font-bold text-red-600 dark:text-red-400">EXPENDITURE (Liabilities)</h3>
+                <h3 className="font-bold text-red-600 dark:text-red-400">Committed spend (not all liabilities)</h3>
               </div>
               <div className="p-4 space-y-2">
                 {(bs.expenditure || []).map((row: any) => (
@@ -309,12 +325,14 @@ export default function BalanceSheetPage() {
                 ? "bg-blue-50 dark:bg-blue-950/20 border-blue-300 dark:border-blue-700"
                 : "bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-700")}>
             <DollarSign className={cn("w-8 h-8 mx-auto mb-2", (bs.netPosition || 0) >= 0 ? "text-blue-600" : "text-red-500")} />
-            <p className="text-sm text-muted-foreground mb-1">Net Position (Income – Expenditure)</p>
+            <p className="text-sm text-muted-foreground mb-1">Funds position (money in − committed spend)</p>
             <p className={cn("text-3xl font-black font-display", (bs.netPosition || 0) >= 0 ? "text-blue-600" : "text-red-500")}>
-              {(bs.netPosition || 0) < 0 ? "-" : ""}{formatCurrency(Math.abs(bs.netPosition || 0))}
+              {formatCurrency(bs.netPosition || 0)}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {(bs.netPosition || 0) >= 0 ? "Surplus — Company is profitable" : "Deficit — Expenditure exceeds income"}
+              {(bs.netPosition || 0) >= 0
+                ? "Surplus of recorded funds versus committed costs — this is not proven profit or cash in the bank"
+                : "Deficit — committed costs exceed recorded funds. This is not a full set of liabilities"}
             </p>
           </motion.div>
 
@@ -358,12 +376,13 @@ export default function BalanceSheetPage() {
           <div className="bg-muted/30 rounded-2xl p-4">
             <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">Notes</p>
             <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
-              <li>This balance sheet includes all transactions recorded up to and including {modeLabel}.</li>
-              <li>Figures are in Uganda Shillings (UGX). All amounts are cumulative.</li>
-              <li>Outstanding payables = purchase balances not yet fully paid.</li>
-              <li>Click any project row to see its detailed income, expenditure and balance.</li>
-              <li>This report is for internal management use only.</li>
+              <li>All BuildSpark transactions up to and including {modeLabel} are included. Bank cash, stock on site, and payroll not in this system are missing.</li>
+              <li>Figures are Uganda Shillings (UGX), cumulative from the first record to the as-of date.</li>
+              <li>Still owing suppliers is the unpaid part of purchases — it is already inside committed spend, so do not add it again.</li>
+              <li>Project budget vs spend appears only when a budget was saved on the project.</li>
+              <li>Internal management use only — not a statutory balance sheet.</li>
             </ul>
+            <div className="mt-3"><GlossaryPanel /></div>
           </div>
         </div>
       )}

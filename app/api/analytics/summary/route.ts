@@ -20,9 +20,15 @@ export async function GET(req: NextRequest) {
       projectWhere.id = { in: ids };
     }
 
-    const [totalReceived, totalSpent, activeProjects, inventoryItems, activeUsers] = await Promise.all([
+    const includeOffice = session.user.role !== "SITE_MANAGER";
+    const [totalReceived, purchases, utilities, charges, other, office, officeIncome, activeProjects, inventoryItems, activeUsers] = await Promise.all([
       prisma.moneyReceived.aggregate({ where: receivedWhere, _sum: { amount: true } }),
-      prisma.purchase.aggregate({ where: purchaseWhere, _sum: { totalAmount: true } }),
+      prisma.purchase.aggregate({ where: purchaseWhere, _sum: { totalAmount: true, amountDue: true } }),
+      prisma.utility.aggregate({ where: ids ? { projectId: { in: ids } } : {}, _sum: { amount: true } }),
+      prisma.siteCharge.aggregate({ where: ids ? { projectId: { in: ids } } : {}, _sum: { amount: true } }),
+      prisma.otherExpense.aggregate({ where: ids ? { projectId: { in: ids } } : {}, _sum: { amount: true } }),
+      includeOffice ? prisma.officeExpense.aggregate({ _sum: { amount: true } }) : Promise.resolve({ _sum: { amount: 0 } }),
+      includeOffice ? prisma.officeIncome.aggregate({ _sum: { amount: true } }) : Promise.resolve({ _sum: { amount: 0 } }),
       prisma.project.count({ where: projectWhere }),
       prisma.inventoryItem.count(),
       session.user.role === "SITE_MANAGER"
@@ -30,13 +36,24 @@ export async function GET(req: NextRequest) {
         : prisma.user.count({ where: { isActive: true } }),
     ]);
 
+    const committed =
+      (purchases._sum.totalAmount || 0) +
+      (utilities._sum.amount || 0) +
+      (charges._sum.amount || 0) +
+      (other._sum.amount || 0) +
+      (office._sum.amount || 0);
+    const received = (totalReceived._sum.amount || 0) + (officeIncome._sum.amount || 0);
+
     return NextResponse.json({
       data: {
-        totalReceived: totalReceived._sum.amount || 0,
-        totalSpent: totalSpent._sum.totalAmount || 0,
+        totalReceived: received,
+        projectReceived: totalReceived._sum.amount || 0,
+        totalSpent: committed,
+        amountDue: purchases._sum.amountDue || 0,
         activeProjects,
         inventoryItems,
         activeUsers,
+        note: "Received is project funds" + (includeOffice ? " plus office income" : "") + ". Spent is committed purchase totals plus utilities, site charges, other site costs" + (includeOffice ? ", and office expenses" : "") + ".",
       },
     });
   } catch (err) { return handleApiError(err); }

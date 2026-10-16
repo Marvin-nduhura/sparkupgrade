@@ -57,11 +57,26 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
   if (!project) notFound();
 
-  const totalReceived = project.moneyReceived.reduce((s, m) => s + m.amount, 0);
-  const totalSpent = project.purchases.reduce((s, p) => s + p.totalAmount, 0)
-    + project.utilities.reduce((s, u) => s + u.amount, 0)
-    + project.charges.reduce((s, c) => s + c.amount, 0)
-    + project.otherExpenses.reduce((s, o) => s + o.amount, 0);
+  // Totals must use the full history. The include above is capped at 10 rows per list
+  // so summing those arrays would understate spend and hide accountability.
+  const [recvAgg, purchAgg, utilAgg, chargeAgg, otherAgg] = await Promise.all([
+    prisma.moneyReceived.aggregate({ where: { projectId: params.id }, _sum: { amount: true } }),
+    prisma.purchase.aggregate({ where: { projectId: params.id }, _sum: { totalAmount: true, amountPaid: true, amountDue: true } }),
+    prisma.utility.aggregate({ where: { projectId: params.id }, _sum: { amount: true } }),
+    prisma.siteCharge.aggregate({ where: { projectId: params.id }, _sum: { amount: true } }),
+    prisma.otherExpense.aggregate({ where: { projectId: params.id }, _sum: { amount: true } }),
+  ]);
+
+  const totalReceived = recvAgg._sum.amount || 0;
+  const totals = {
+    purchases: purchAgg._sum.totalAmount || 0,
+    cashPaid: purchAgg._sum.amountPaid || 0,
+    amountDue: purchAgg._sum.amountDue || 0,
+    utilities: utilAgg._sum.amount || 0,
+    charges: chargeAgg._sum.amount || 0,
+    otherExpenses: otherAgg._sum.amount || 0,
+  };
+  const totalSpent = totals.purchases + totals.utilities + totals.charges + totals.otherExpenses;
 
   return (
     <ProjectDetailContent
@@ -69,6 +84,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
       session={session}
       totalReceived={totalReceived}
       totalSpent={totalSpent}
+      totals={totals}
     />
   );
 }

@@ -166,11 +166,11 @@ export default function AnalyticsPage() {
   const maxUsage = topItems?.max || 1;
 
   const statCards = [
-    { label: "Total Revenue", value: formatCurrency(s.totalReceived || 0), icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
-    { label: "Total Expenses", value: formatCurrency(s.totalSpent || 0), icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20" },
+    { label: "Money received (all time)", value: formatCurrency(s.totalReceived || 0), icon: TrendingUp, color: "text-green-600", bg: "bg-green-50 dark:bg-green-950/20" },
+    { label: "Committed spend (all time)", value: formatCurrency(s.totalSpent || 0), icon: TrendingDown, color: "text-red-500", bg: "bg-red-50 dark:bg-red-950/20" },
     { label: "Active Projects", value: s.activeProjects || 0, icon: Building2, color: "text-primary", bg: "bg-primary/5" },
     { label: "Inventory Items", value: s.inventoryItems || 0, icon: Package, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-950/20" },
-    { label: "Net Balance", value: formatCurrency((s.totalReceived || 0) - (s.totalSpent || 0)), icon: DollarSign, color: ((s.totalReceived || 0) - (s.totalSpent || 0)) >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20" },
+    { label: "Funds remaining", value: formatCurrency((s.totalReceived || 0) - (s.totalSpent || 0)), icon: DollarSign, color: ((s.totalReceived || 0) - (s.totalSpent || 0)) >= 0 ? "text-blue-600" : "text-red-500", bg: "bg-blue-50 dark:bg-blue-950/20" },
     { label: "Active Users", value: s.activeUsers || 0, icon: Users, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-950/20" },
   ];
 
@@ -179,7 +179,7 @@ export default function AnalyticsPage() {
       <div className="section-header">
         <div>
           <h1 className="text-2xl font-display font-bold">Analytics</h1>
-          <p className="text-sm text-muted-foreground">Business performance overview</p>
+          <p className="text-sm text-muted-foreground">Lifetime funds and committed costs from BuildSpark records. Charts are all-time / last six months, not a filtered report period.</p>
         </div>
         <BarChart3 className="w-5 h-5 text-primary" />
       </div>
@@ -204,8 +204,8 @@ export default function AnalyticsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
           className="lg:col-span-2 bg-card border border-border rounded-2xl p-5">
-          <h3 className="font-display font-semibold mb-1">Revenue vs Expenses</h3>
-          <p className="text-xs text-muted-foreground mb-4">Last 6 months comparison</p>
+          <h3 className="font-display font-semibold mb-1">Money received vs committed spend</h3>
+          <p className="text-xs text-muted-foreground mb-4">Last 6 calendar months. Spend includes purchases plus utilities, site charges, and other site costs. Not office costs.</p>
           {revLoading ? (
             <div className="h-56 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
           ) : (
