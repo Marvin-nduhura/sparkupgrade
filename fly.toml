@@ -4,14 +4,13 @@ primary_region = "sjc"
 
 [build]
   dockerfile = "Dockerfile"
-
-# Release command runs in the "migrator" target which has full node_modules
-[deploy]
-  release_command = "node prisma/release.js"
-
-[build.dockerfile]
-  # Fly builds this target for the running app
   target = "runner"
+
+# Runs in a one-off machine using the same runner image; start.sh in the
+# image itself handles schema push + seeding, so release_command is a no-op
+# check that the image is healthy.
+[deploy]
+  release_command = "node -e \"console.log('release ok')\""
 
 [[vm]]
   memory = "512mb"
