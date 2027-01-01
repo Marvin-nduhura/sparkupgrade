@@ -11,16 +11,15 @@ const bcrypt = require("bcryptjs");
 async function main() {
   console.log("🚀 Running release tasks...");
 
-  // 1. Push schema changes
+  // 1. Push schema changes — use local prisma (v5) not global npx
   try {
-    execSync("npx prisma db push --skip-generate --accept-data-loss", {
+    execSync("./node_modules/.bin/prisma db push --accept-data-loss", {
       stdio: "inherit",
       env: { ...process.env },
     });
     console.log("✅ Database schema updated");
   } catch (e) {
     console.error("⚠️  prisma db push failed:", e.message);
-    // Don't exit — app may still work if schema is already current
   }
 
   // 2. Seed users and company settings
