@@ -1,15 +1,15 @@
+# syntax=docker/dockerfile:1
 FROM node:20-alpine AS base
 
-# ── Stage 1: Install dependencies ──────────────────────────────────
+# ── Stage 1: Install ALL dependencies (full node_modules) ──────────
 FROM base AS deps
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
-# Use legacy-peer-deps to handle the nodemailer/next-auth version conflict
 RUN npm install --legacy-peer-deps
 
-# ── Stage 2: Build ─────────────────────────────────────────────────
+# ── Stage 2: Build Next.js ─────────────────────────────────────────
 FROM base AS builder
 RUN apk add --no-cache openssl
 WORKDIR /app
@@ -17,16 +17,26 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma client (needs a dummy DATABASE_URL at build time)
 ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
-RUN npx prisma generate
-
-# Build Next.js (standalone output for Docker)
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_ENV=production
+RUN npx prisma generate
 RUN npm run build
 
-# ── Stage 3: Production runner ─────────────────────────────────────
+# ── Stage 3: Database migrator/seeder (runs release command) ───────
+# Keeps FULL node_modules so prisma CLI + bcryptjs work correctly.
+FROM base AS migrator
+RUN apk add --no-cache openssl
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/prisma ./prisma
+COPY prisma/release.js ./prisma/release.js
+
+CMD ["node", "prisma/release.js"]
+
+# ── Stage 4: Production runner (Next.js standalone) ─────────────────
 FROM base AS runner
 RUN apk add --no-cache openssl curl
 WORKDIR /app
@@ -39,21 +49,16 @@ ENV HOSTNAME="0.0.0.0"
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-# Copy Next.js standalone build
+# Next.js standalone server
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Copy Prisma schema, generated client, and local binaries
-COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+# Prisma client runtime needed by the standalone server
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bcryptjs ./node_modules/bcryptjs
 
-# Persistent volume for uploads will be mounted at /data by Fly.io
-# Create the directory in case volume isn't mounted (local testing)
+# Uploads volume mount point
 RUN mkdir -p /data/uploads && chown nextjs:nodejs /data/uploads
 
 USER nextjs

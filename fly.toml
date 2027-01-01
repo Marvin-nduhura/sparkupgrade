@@ -1,14 +1,17 @@
 # BuildSpark — Fly.io configuration
-# App name must match what you created: fly apps create sparkupgrade
 app = "sparkupgrade"
 primary_region = "sjc"
 
 [build]
   dockerfile = "Dockerfile"
 
-# Run database migration + seed after each deploy
+# Release command runs in the "migrator" target which has full node_modules
 [deploy]
-  release_command = "node -e \"require('./prisma/release.js')\""
+  release_command = "node prisma/release.js"
+
+[build.dockerfile]
+  # Fly builds this target for the running app
+  target = "runner"
 
 [[vm]]
   memory = "512mb"
