@@ -1,113 +1,138 @@
-# 🚀 BuildSpark — Deployment Guide
+# 🚀 BuildSpark — Fly.io Deployment Guide
 
-## Step 1: Push to GitHub
+## Prerequisites
 
+Install the Fly.io CLI on your computer:
 ```bash
-# Inside the buildspark folder:
-git remote add origin https://github.com/YOUR_USERNAME/buildspark.git
-git push -u origin main
+# macOS / Linux
+curl -L https://fly.io/install.sh | sh
+
+# Windows
+powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"
+```
+
+Create a free account at https://fly.io and log in:
+```bash
+fly auth login
 ```
 
 ---
 
-## Step 2: Deploy on Render
+## Step 1: First-time Setup (do this once)
 
-### 2a. Create Render account
-Go to https://render.com and sign up with GitHub.
+Run these commands from inside the `buildspark` folder:
 
-### 2b. New Blueprint (deploys everything in render.yaml)
-1. Dashboard → **New** → **Blueprint**
-2. Connect your GitHub repo
-3. Render auto-detects `render.yaml` → creates **web service + PostgreSQL database**
-4. Click **Apply**
-
-### 2c. Set Environment Variables in Render Dashboard
-Go to your web service → **Environment** tab, add:
-
-| Key | Value |
-|-----|-------|
-| `NEXTAUTH_URL` | `https://YOUR-APP-NAME.onrender.com` |
-| `NEXTAUTH_SECRET` | Run: `openssl rand -base64 32` and paste result |
-| `GOOGLE_CLIENT_ID` | From Google Cloud Console |
-| `GOOGLE_CLIENT_SECRET` | From Google Cloud Console |
-| `GEMINI_API_KEY` | `AIzaSyAQAb8RN6KuMFcpHWYo7qYfbYydZtRDAWOQJ8WJMx1_XKBlRbjPrwNA` |
-| `PESAPAL_CONSUMER_KEY` | `aM9ZpI3jTEs7jkSHZHDQUjxmYKeuxO4f` |
-| `PESAPAL_CONSUMER_SECRET` | `5QbYtWixPqRvx0vewbzUO8SB2j8=` |
-| `PESAPAL_BASE_URL` | `https://pay.pesapal.com/v3` |
-| `PESAPAL_IPN_URL` | `https://YOUR-APP-NAME.onrender.com/api/pesapal/ipn` |
-| `NEXT_PUBLIC_APP_URL` | `https://YOUR-APP-NAME.onrender.com` |
-
-> `DATABASE_URL` is set **automatically** by Render from your PostgreSQL service.
-
-### 2d. Seed the Database (first deploy only)
-After the first deploy succeeds, go to your web service → **Shell** tab:
 ```bash
-npx prisma db seed
+# 1. Create the app on Fly.io (choose a unique name)
+fly apps create buildspark
+# If "buildspark" is taken, try: fly apps create buildspark-sparkco
+
+# 2. Create the PostgreSQL database
+fly postgres create --name buildspark-db --region jnb --initial-cluster-size 1 --vm-size shared-cpu-1x --volume-size 1
+
+# 3. Attach the database to the app (sets DATABASE_URL automatically)
+fly postgres attach buildspark-db --app buildspark
+
+# 4. Create persistent volume for file uploads (1GB = free tier)
+fly volumes create buildspark_data --region jnb --size 1 --app buildspark
+
+# 5. Set all environment variables
+fly secrets set --app buildspark \
+  NEXTAUTH_SECRET="$(openssl rand -base64 32)" \
+  NEXTAUTH_URL="https://buildspark.fly.dev" \
+  NEXT_PUBLIC_APP_URL="https://buildspark.fly.dev" \
+  AUTH_TRUST_HOST="true" \
+  NODE_ENV="production" \
+  GEMINI_API_KEY="your-gemini-key" \
+  PESAPAL_CONSUMER_KEY="your-pesapal-key" \
+  PESAPAL_CONSUMER_SECRET="your-pesapal-secret" \
+  PESAPAL_BASE_URL="https://pay.pesapal.com/v3" \
+  PESAPAL_IPN_URL="https://buildspark.fly.dev/api/pesapal/ipn"
+
+# 6. Deploy!
+fly deploy --app buildspark
 ```
 
-This creates:
-- **Admin**: admin@sparkconst.co.ug / Admin@2024!
-- **Site Manager**: manager@sparkconst.co.ug / Manager@2024!
-- **Accountant**: accounts@sparkconst.co.ug / Account@2024!
-- Sample project + 15 inventory items
+That's it. Your app will be live at **https://buildspark.fly.dev**
 
 ---
 
-## Step 3: Configure Google OAuth (for "Continue with Google")
+## Step 2: Update fly.toml with your app name
+
+Open `fly.toml` and change line 1:
+```toml
+app = "buildspark"   # ← change to your actual app name if different
+```
+
+---
+
+## Step 3: Every future deploy
+
+Just push to GitHub and run:
+```bash
+fly deploy
+```
+
+Or set up automatic deploys via GitHub Actions (see below).
+
+---
+
+## Step 4: GitHub Actions auto-deploy (optional)
+
+Create `.github/workflows/fly.yml`:
+```yaml
+name: Deploy to Fly.io
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: fly deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+```
+
+Get your token: `fly auth token` → add as `FLY_API_TOKEN` secret in GitHub repo settings.
+
+---
+
+## Login Credentials (after first deploy)
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@sparkconst.co.ug | Admin@2024! |
+| Site Manager | manager@sparkconst.co.ug | Manager@2024! |
+| Accountant | accounts@sparkconst.co.ug | Account@2024! |
+
+---
+
+## Google OAuth Setup (for "Continue with Google")
 
 1. Go to https://console.cloud.google.com
 2. Create project → **APIs & Services** → **Credentials**
 3. Create **OAuth 2.0 Client ID** (Web application)
 4. Authorized redirect URIs:
-   - `https://YOUR-APP-NAME.onrender.com/api/auth/callback/google`
-   - `http://localhost:3000/api/auth/callback/google` (for local dev)
-5. Copy Client ID and Secret to Render env vars
-
----
-
-## Step 4: Configure PesaPal IPN
-
-1. Log in to your PesaPal merchant account at https://pay.pesapal.com
-2. Go to **Developer** → **IPN Settings**
-3. Register IPN URL: `https://YOUR-APP-NAME.onrender.com/api/pesapal/ipn`
-4. Save the IPN ID and add it to your env as `PESAPAL_IPN_ID`
-
----
-
-## Step 5: Install as PWA
-
-### Android (Chrome)
-1. Open `https://YOUR-APP-NAME.onrender.com` in Chrome
-2. Tap ⋮ menu → **Add to Home screen** → **Add**
-
-### iOS (Safari)
-1. Open in Safari → Tap **Share** icon → **Add to Home Screen** → **Add**
-
-### Desktop (Chrome / Edge)
-1. Click the **⊕** install icon in the address bar → **Install**
-
----
-
-## Local Development
-
+   - `https://buildspark.fly.dev/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google`
+5. Add to Fly.io:
 ```bash
-# 1. Install PostgreSQL locally and create database
-createdb buildspark
+fly secrets set GOOGLE_CLIENT_ID="your-id" GOOGLE_CLIENT_SECRET="your-secret"
+```
 
-# 2. Copy env file
-cp .env.example .env
-# Edit .env with your local DATABASE_URL
+---
 
-# 3. Install dependencies
-npm install
+## PesaPal IPN Setup
 
-# 4. Run migrations + seed
-npx prisma migrate dev --name init
-npm run db:seed
-
-# 5. Start dev server
-npm run dev
-# → http://localhost:3000
+1. Log in to https://pay.pesapal.com
+2. Go to **Developer** → **IPN Settings**
+3. Register: `https://buildspark.fly.dev/api/pesapal/ipn`
+4. Add the IPN ID:
+```bash
+fly secrets set PESAPAL_IPN_ID="your-ipn-id"
 ```
 
 ---
@@ -115,22 +140,40 @@ npm run dev
 ## Useful Commands
 
 ```bash
-npm run dev              # Development server
-npm run build            # Production build
-npm run db:migrate       # Run new migrations
-npm run db:seed          # Seed database
-npm run db:studio        # Open Prisma Studio (database GUI)
-npx prisma migrate reset # ⚠️  Reset database (dev only)
+fly logs --app buildspark          # View live logs
+fly status --app buildspark        # Check app status
+fly ssh console --app buildspark   # SSH into the container
+fly deploy --app buildspark        # Deploy latest code
+fly secrets list --app buildspark  # List environment variables
+fly postgres connect --app buildspark-db  # Connect to database
 ```
 
 ---
 
-## Render Free Tier Notes
+## What makes Fly.io better than Render free tier
 
-- Web service spins down after 15 min inactivity (cold start ~30s)
-- PostgreSQL free tier: 256MB storage, 90-day retention
-- Disk for uploads: 5GB (configured in render.yaml)
-- Upgrade to paid tier for always-on and more storage
+| Feature | Fly.io (~$1-2/month) | Render Free |
+|---|---|---|
+| Cold starts | ✅ None — always on | ⚠️ 30s spin-down |
+| PostgreSQL expiry | ✅ Never expires | ❌ Deleted after 90 days |
+| File uploads | ✅ Persistent volume | ❌ /tmp wiped on restart |
+| Image uploads persist | ✅ Yes | ❌ Lost on restart |
+| Region | ✅ Johannesburg (fast for Uganda) | ⚠️ Oregon (far) |
+
+---
+
+## Local Development
+
+```bash
+cp .env.example .env
+# Edit .env with your local DATABASE_URL
+
+npm install
+npx prisma migrate dev --name init
+npm run db:seed
+npm run dev
+# → http://localhost:3000
+```
 
 ---
 

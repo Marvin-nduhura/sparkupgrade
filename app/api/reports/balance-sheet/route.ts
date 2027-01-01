@@ -143,7 +143,7 @@ export async function GET(req: NextRequest) {
       },
       meta: {
         generatedAt: new Date().toISOString(),
-        generatedBy: session.user.name,
+        generatedBy: session?.user?.name || "System",
         basis: ACCOUNTING_BASIS,
         disclaimer:
           "This is not a statutory balance sheet. It does not list bank cash, inventory assets, or all liabilities — only funds and costs recorded in BuildSpark up to the as-of date. Unpaid purchase balances are shown separately; they are already included in committed spend.",

@@ -143,8 +143,8 @@ export function DashboardContent({
                 </div>
                 {/* Value */}
                 <p className={cn("text-xl sm:text-2xl font-bold font-display", card.textColor)}>
-                  {card.prefix}{typeof card.value === "number" ? card.value.toLocaleString() : card.value}
-                  {card.suffix && <span className="text-xs font-normal ml-1 text-muted-foreground">{card.suffix}</span>}
+                  {(card as any).prefix}{typeof card.value === "number" ? card.value.toLocaleString() : card.value}
+                  {(card as any).suffix && <span className="text-xs font-normal ml-1 text-muted-foreground">{(card as any).suffix}</span>}
                 </p>
                 {/* Label */}
                 <p className="text-xs text-muted-foreground mt-1 font-medium">{card.label}</p>

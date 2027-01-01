@@ -35,18 +35,28 @@ const withPWA = require("next-pwa")({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Required for Docker/Fly.io deployment
+  output: "standalone",
+
   reactStrictMode: true,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "*.onrender.com" },
+      { protocol: "https", hostname: "*.fly.dev" },
+      { protocol: "https", hostname: "*.fly.io" },
     ],
     domains: ["localhost"],
   },
   experimental: {
     serverActions: {
-      allowedOrigins: ["localhost:3000", "*.onrender.com"],
+      allowedOrigins: [
+        "localhost:3000",
+        "*.onrender.com",
+        "*.fly.dev",
+        "*.fly.io",
+      ],
     },
   },
   async headers() {

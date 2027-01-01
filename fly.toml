@@ -1,0 +1,37 @@
+# Fly.io configuration for BuildSpark
+# Deploy with: fly deploy
+# Docs: https://fly.io/docs/reference/configuration/
+
+app = "buildspark"
+primary_region = "jnb"  # Johannesburg — closest to Uganda
+
+[build]
+
+[deploy]
+  release_command = "npx prisma db push --skip-generate && node -e \"const{PrismaClient}=require('@prisma/client');const bcrypt=require('bcryptjs');const prisma=new PrismaClient();async function seed(){const h=async p=>bcrypt.hash(p,12);await prisma.user.upsert({where:{email:'admin@sparkconst.co.ug'},update:{},create:{name:'System Administrator',email:'admin@sparkconst.co.ug',password:await h('Admin@2024!'),role:'SYSTEM_ADMIN',phone:'+256700000001',mtnNumber:'+256770000001'}});await prisma.user.upsert({where:{email:'manager@sparkconst.co.ug'},update:{},create:{name:'John Kato',email:'manager@sparkconst.co.ug',password:await h('Manager@2024!'),role:'SITE_MANAGER',phone:'+256700000002',mtnNumber:'+256770000002'}});await prisma.user.upsert({where:{email:'accounts@sparkconst.co.ug'},update:{},create:{name:'Grace Namukasa',email:'accounts@sparkconst.co.ug',password:await h('Account@2024!'),role:'ACCOUNTANT',phone:'+256700000003',airtelNumber:'+256750000003'}});await prisma.companySettings.upsert({where:{id:'default'},update:{},create:{id:'default',companyName:'Spark Construction Limited',currency:'UGX',currencySymbol:'UGX',email:'info@sparkconst.co.ug',phone:'+256700000000',address:'Kampala, Uganda'}});console.log('Users ready.');}seed().catch(e=>console.warn('Seed warning:',e.message)).finally(()=>prisma.\$disconnect());\""
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = false   # Keep alive — no cold starts
+  auto_start_machines = true
+  min_machines_running = 1     # Always at least 1 machine running
+
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+[[statics]]
+  guest_path = "/app/public"
+  url_prefix = "/"
+
+# Persistent volume for file uploads (receipts, documents)
+[mounts]
+  source = "buildspark_data"
+  destination = "/data"
