@@ -23,7 +23,7 @@ export async function middleware(req: NextRequest) {
   // Get JWT token — works with both secure and non-secure cookies
   const token = await getToken({
     req,
-    secret: process.env.NEXTAUTH_SECRET,
+    secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
     // NextAuth v5 uses different cookie names
     cookieName: process.env.NODE_ENV === "production"
       ? "__Secure-authjs.session-token"

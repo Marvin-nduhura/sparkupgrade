@@ -5,7 +5,21 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import type { UserRole } from "@prisma/client";
 
+const authSecret =
+  process.env.AUTH_SECRET ||
+  process.env.NEXTAUTH_SECRET ||
+  (process.env.NODE_ENV !== "production" ? "buildspark-dev-secret-change-in-production-32chars!!" : undefined);
+
+const googleId = process.env.GOOGLE_CLIENT_ID?.trim() || "";
+const googleSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+const googleReady =
+  googleId.length > 8 &&
+  googleSecret.length > 8 &&
+  !googleId.startsWith("your-") &&
+  !googleSecret.startsWith("your-");
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret: authSecret,
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   trustHost: true,
@@ -23,10 +37,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   providers: [
-    Google({
-      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-    }),
+    ...(googleReady
+      ? [Google({ clientId: googleId, clientSecret: googleSecret })]
+      : []),
     Credentials({
       name: "credentials",
       credentials: {
