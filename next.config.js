@@ -75,9 +75,9 @@ const nextConfig = {
     serverActions: {
       allowedOrigins: [
         "localhost:3000",
+        "buildspark.site",
+        "www.buildspark.site",
         "*.onrender.com",
-        "*.fly.dev",
-        "*.fly.io",
       ],
     },
   },

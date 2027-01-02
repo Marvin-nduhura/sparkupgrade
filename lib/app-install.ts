@@ -3,8 +3,6 @@ export type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-export const ANDROID_APK_URL = "/api/app/android";
-
 export type InstallPlatform =
   | "standalone"
   | "ios-safari"
@@ -67,28 +65,13 @@ export function clearCapturedInstallEvent() {
 }
 
 /**
- * Triggers the OS/browser install dialog.
- * Chromium: navigator.install() or the captured beforeinstallprompt event.
- * iOS/Safari: no public install API — caller must show Add to Home Screen / Add to Dock.
+ * Installs BuildSpark as a PWA on the current origin (buildspark.site).
+ * Do not download the old Fly.io APK — it is hardcoded to sparkupgrade.fly.dev.
  */
-export function startAndroidApkDownload() {
-  window.location.assign(ANDROID_APK_URL);
-}
-
 export async function triggerNativeInstall(
   event: BeforeInstallPromptEvent | null = getCapturedInstallEvent()
-): Promise<{ ok: boolean; reason: "installed" | "dismissed" | "apk" | "unsupported" | "error"; error?: string }> {
+): Promise<{ ok: boolean; reason: "installed" | "dismissed" | "unsupported" | "error"; error?: string }> {
   try {
-    if (detectPlatform() === "android") {
-      startAndroidApkDownload();
-      return { ok: true, reason: "apk" };
-    }
-
-    if (typeof navigator.install === "function") {
-      await navigator.install();
-      return { ok: true, reason: "installed" };
-    }
-
     if (event?.prompt) {
       await event.prompt();
       const choice = await event.userChoice;
@@ -96,6 +79,11 @@ export async function triggerNativeInstall(
       return choice.outcome === "accepted"
         ? { ok: true, reason: "installed" }
         : { ok: false, reason: "dismissed" };
+    }
+
+    if (typeof navigator.install === "function") {
+      await navigator.install();
+      return { ok: true, reason: "installed" };
     }
 
     return { ok: false, reason: "unsupported" };
@@ -111,9 +99,9 @@ export function platformHelp(platform: InstallPlatform): { title: string; steps:
       return {
         title: "Add to Home Screen",
         steps: [
-          "Tap the Share button in Safari (square with an arrow).",
-          "Scroll and tap Add to Home Screen.",
-          "Tap Add. BuildSpark then appears on your home screen like an app.",
+          "Stay on https://buildspark.site in Safari.",
+          "Tap the Share button (square with an arrow).",
+          "Scroll and tap Add to Home Screen, then Add.",
         ],
       };
     case "ios-other":
@@ -121,41 +109,41 @@ export function platformHelp(platform: InstallPlatform): { title: string; steps:
         title: "Open in Safari",
         steps: [
           "iPhone only installs web apps from Safari.",
-          "Tap the menu and choose Open in Safari.",
-          "Then tap Share → Add to Home Screen → Add.",
+          "Open https://buildspark.site in Safari (not Chrome).",
+          "Tap Share → Add to Home Screen → Add.",
         ],
       };
     case "android":
       return {
-        title: "Install the downloaded app",
+        title: "Install on this phone",
         steps: [
-          "Open the BuildSpark.apk download.",
-          "If Android asks, allow this browser to install unknown apps, then tap Install.",
+          "Uninstall any old BuildSpark app that opens sparkupgrade.fly.dev.",
+          "Open https://buildspark.site in Chrome.",
+          "Tap the browser menu (three dots) → Install app / Add to Home screen → Install.",
         ],
       };
     case "desktop-chromium":
       return {
         title: "Install on this computer",
         steps: [
-          "Click the install icon in the address bar, or open the browser menu.",
-          "Choose Install BuildSpark / Install app.",
-          "The app opens in its own window and appears in your app list / Start menu.",
+          "Use https://buildspark.site in Chrome or Edge.",
+          "Click the install icon in the address bar, or the browser menu.",
+          "Choose Install BuildSpark.",
         ],
       };
     case "desktop-safari":
       return {
         title: "Add to Dock",
         steps: [
-          "In Safari, open the File menu.",
-          "Choose Add to Dock.",
-          "BuildSpark then launches like a Mac app.",
+          "Open https://buildspark.site in Safari.",
+          "Open the File menu and choose Add to Dock.",
         ],
       };
     default:
       return {
         title: "Install BuildSpark",
         steps: [
-          "Open this site in Chrome or Edge (phones: Chrome; iPhone: Safari).",
+          "Open https://buildspark.site in Chrome (Android/PC) or Safari (iPhone).",
           "Use the browser menu and choose Install app or Add to Home Screen.",
         ],
       };

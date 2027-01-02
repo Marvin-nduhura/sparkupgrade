@@ -79,10 +79,6 @@ function useAppInstall() {
     setBusy(true);
     try {
       const result = await triggerNativeInstall(event);
-      if (result.reason === "apk") {
-        toast.success("Download started. Open BuildSpark.apk to install it.");
-        return;
-      }
       if (result.ok) {
         setInstalled(true);
         setEvent(null);
@@ -208,7 +204,7 @@ export function InstallAppButton({
         }
       >
         <Download className="w-4 h-4" />
-        {busy ? "Downloading…" : platform === "android" ? "Download Android app" : label}
+        {busy ? "Installing…" : label}
       </motion.button>
       <AnimatePresence>
         {helpOpen && (
@@ -235,7 +231,7 @@ export function InstallAppCard() {
     <div className="rounded-2xl border border-border p-4 space-y-3">
       <p className="font-semibold text-sm">Install as an application</p>
         <p className="text-xs text-muted-foreground">
-          On Android this downloads BuildSpark.apk. Open the file and tap Install to put it in your app list.
+          Installs BuildSpark from https://buildspark.site on this phone or computer. Uninstall any old copy that still opens sparkupgrade.fly.dev.
         </p>
       <InstallAppButton className="btn-brand w-full text-sm flex items-center justify-center gap-2" />
     </div>
@@ -296,7 +292,7 @@ export function InstallAppBanner() {
               <p className="font-bold text-sm">Install BuildSpark</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {platform === "android"
-                  ? "Downloads the Android app. Open the file to install it."
+                  ? "Install from Chrome on this site. Do not use the old Fly.io APK."
                   : "Install it as an app on this phone or computer."}
               </p>
             </div>
@@ -308,7 +304,7 @@ export function InstallAppBanner() {
             className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            {busy ? "Downloading…" : platform === "android" ? "Download app" : "Install"}
+            {busy ? "Installing…" : "Install"}
           </button>
         </div>
       </motion.div>
