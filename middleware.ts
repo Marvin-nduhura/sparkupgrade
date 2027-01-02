@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { roleRedirect } from "@/lib/rbac";
 
 // Paths that never need auth
 const PUBLIC_PATHS = [
   "/login", "/api/auth", "/api/pesapal/ipn",
-  "/_next", "/icons", "/screenshots", "/uploads",
-  "/manifest.json", "/sw.js", "/workbox-", "/favicon.ico",
+  "/_next", "/icons", "/screenshots", "/splash", "/uploads",
+  "/manifest.json", "/sw.js", "/workbox-", "/favicon",
+  "/offline.html", "/browserconfig.xml",
 ];
 
 export async function middleware(req: NextRequest) {
@@ -37,18 +39,18 @@ export async function middleware(req: NextRequest) {
 
   const role = token.role as string;
 
-  // Admin-only routes
-  if (pathname.startsWith("/dashboard/admin") && role !== "SYSTEM_ADMIN") {
-    return NextResponse.redirect(new URL("/dashboard", req.url));
+  if (pathname.startsWith("/dashboard")) {
+    const dest = roleRedirect(role, pathname);
+    if (dest && dest !== pathname) {
+      return NextResponse.redirect(new URL(dest, req.url));
+    }
   }
-
-  // Accountants can view site media for progress photos; map is admin-focused.
 
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icons/|screenshots/|uploads/|manifest.json|sw.js|workbox-).+)",
+    "/((?!_next/static|_next/image|favicon.ico|favicon-|icons/|screenshots/|splash/|uploads/|manifest.json|offline.html|browserconfig.xml|sw.js|workbox-).+)",
   ],
 };

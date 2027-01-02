@@ -14,6 +14,8 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { cn, formatCurrency } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
+import { Portal } from "@/components/ui/portal";
+import { useSession } from "next-auth/react";
 
 const CATEGORIES = ["MATERIALS", "UTILITIES", "EQUIPMENT", "TRANSPORT", "OTHER"];
 const UNITS = ["bags", "tonnes", "pieces", "metres", "litres", "kgs", "rolls", "boxes", "sets", "pairs", "drums", "sheets", "bundles"];
@@ -30,6 +32,9 @@ const itemSchema = z.object({
 type ItemForm = z.infer<typeof itemSchema>;
 
 export default function InventoryPage() {
+  const { data: session } = useSession();
+  const canManage = session?.user?.role === "SYSTEM_ADMIN" || session?.user?.role === "SITE_MANAGER" || session?.user?.role === "ACCOUNTANT";
+  const canDelete = session?.user?.role === "SYSTEM_ADMIN";
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
@@ -144,9 +149,11 @@ export default function InventoryPage() {
           <h1 className="text-2xl font-display font-bold">Inventory</h1>
           <p className="text-sm text-muted-foreground">{pagination?.total || 0} items total{lowStockCount > 0 && <span className="text-amber-500 ml-2">• {lowStockCount} low stock</span>}</p>
         </div>
+        {canManage && (
         <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={openCreate} className="btn-brand flex items-center gap-2 text-sm">
           <Plus className="w-4 h-4" /> Add Item
         </motion.button>
+        )}
       </div>
 
       {/* Filters */}
@@ -175,7 +182,7 @@ export default function InventoryPage() {
 
       {/* Table */}
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="table-wrap overflow-x-auto">
           <table className="w-full data-table">
             <thead><tr>
               <th className="text-left">Item Name</th>
@@ -223,8 +230,8 @@ export default function InventoryPage() {
                     </td>
                     <td className="text-center">
                       <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => openEdit(item)} className="p-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-lg text-blue-600 transition-colors"><Edit2 className="w-3.5 h-3.5" /></button>
-                        <button onClick={() => { if (confirm("Delete this item?")) deleteMutation.mutate(item.id); }} className="p-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                        {canManage && <button onClick={() => openEdit(item)} className="p-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/30 rounded-lg text-blue-600 transition-colors"><Edit2 className="w-3.5 h-3.5" /></button>}
+                        {canDelete && <button onClick={() => { if (confirm("Delete this item?")) deleteMutation.mutate(item.id); }} className="p-1.5 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg text-red-500 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>}
                       </div>
                     </td>
                   </motion.tr>
@@ -249,7 +256,8 @@ export default function InventoryPage() {
       {/* Add/Edit Modal */}
       <AnimatePresence>
         {modalOpen && (
-          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+          <Portal>
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
             <motion.div initial={{ opacity: 0, y: 40, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 40 }} className="relative bg-card rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto scrollbar-thin">
               <div className="sticky top-0 bg-card/95 backdrop-blur-sm px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
@@ -293,7 +301,7 @@ export default function InventoryPage() {
                   {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-sm font-medium mb-1.5 block">Unit *</label>
                     <select {...register("unit")} className="input-styled">
@@ -317,7 +325,7 @@ export default function InventoryPage() {
                   <input {...register("description")} placeholder="Optional description..." className="input-styled" />
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-sm font-medium mb-1.5 block">Current Qty</label>
                     <input {...register("currentQuantity", { valueAsNumber: true })} type="number" min="0" step="any" className="input-styled" />
@@ -350,6 +358,7 @@ export default function InventoryPage() {
               </form>
             </motion.div>
           </div>
+          </Portal>
         )}
       </AnimatePresence>
     </div>

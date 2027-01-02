@@ -181,7 +181,7 @@ function AddOfficeExpenseModal({ editRecord, onClose, onSuccess }: { editRecord?
           <div><label className="text-sm font-medium mb-1.5 block">Name *</label>
             <input {...register("name", { required: true })} placeholder="e.g., Office rent, Stationery" className="input-styled" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-sm font-medium mb-1.5 block">Amount (UGX) *</label>
               <input {...register("amount", { valueAsNumber: true, required: true, min: 1 })} type="number" min="1" className="input-styled" />
             </div>
@@ -189,7 +189,7 @@ function AddOfficeExpenseModal({ editRecord, onClose, onSuccess }: { editRecord?
               <input {...register("expenseDate")} type="date" className="input-styled" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-sm font-medium mb-1.5 block">Category</label>
               <select {...register("category")} className="input-styled">
                 {["OFFICE","TRANSPORT","UTILITIES","EQUIPMENT","MISCELLANEOUS"].map(c => <option key={c} value={c}>{c.charAt(0)+c.slice(1).toLowerCase()}</option>)}

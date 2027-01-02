@@ -4,6 +4,9 @@ const withPWA = require("next-pwa")({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === "development" || process.env.DISABLE_PWA === "true",
+  fallbacks: {
+    document: "/offline.html",
+  },
   runtimeCaching: [
     {
       urlPattern: /^https:\/\/[^/]+\/api\/.*/,
@@ -50,6 +53,24 @@ const nextConfig = {
     domains: ["localhost"],
   },
   experimental: {
+    serverComponentsExternalPackages: ["pdfkit"],
+    outputFileTracingIncludes: {
+      "/api/reports/download": [
+        "./node_modules/pdfkit/**/*",
+        "./node_modules/fontkit/**/*",
+        "./node_modules/linebreak/**/*",
+        "./node_modules/png-js/**/*",
+        "./node_modules/unicode-properties/**/*",
+        "./node_modules/unicode-trie/**/*",
+        "./node_modules/restructure/**/*",
+        "./node_modules/brotli/**/*",
+        "./node_modules/dfa/**/*",
+        "./node_modules/base64-js/**/*",
+        "./node_modules/pako/**/*",
+        "./node_modules/fflate/**/*",
+        "./node_modules/@noble/**/*",
+      ],
+    },
     serverActions: {
       allowedOrigins: [
         "localhost:3000",
@@ -65,7 +86,7 @@ const nextConfig = {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "X-XSS-Protection", value: "1; mode=block" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
@@ -73,6 +94,28 @@ const nextConfig = {
       {
         source: "/api/(.*)",
         headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
+        source: "/manifest.json",
+        headers: [
+          { key: "Content-Type", value: "application/manifest+json" },
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/workbox-:file.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
       },
     ];
   },

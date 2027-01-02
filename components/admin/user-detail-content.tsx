@@ -68,7 +68,7 @@ export function UserDetailContent({ user, auditLogs }: { user: any; auditLogs: a
   };
 
   return (
-    <div className="page-container pb-24 md:pb-8">
+    <div className="page-container">
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
         <button onClick={() => router.back()} className="p-2 rounded-xl hover:bg-muted transition-colors">
@@ -246,7 +246,7 @@ function EditUserQuickModal({ user, onClose, onSuccess }: { user: any; onClose: 
             </select>
           </div>
           <div><label className="text-sm font-medium mb-1.5 block">Phone</label><input {...register("phone")} className="input-styled" /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-sm font-medium mb-1.5 block">MTN Number</label><input {...register("mtnNumber")} className="input-styled text-sm" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Airtel Number</label><input {...register("airtelNumber")} className="input-styled text-sm" /></div>
           </div>

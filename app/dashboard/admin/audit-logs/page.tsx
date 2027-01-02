@@ -60,7 +60,7 @@ export default function AuditLogsPage() {
           <button onClick={() => setAction("")} className={cn("px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all", !action ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>All</button>
           {ACTIONS.map(a => (
             <button key={a} onClick={() => setAction(a)} className={cn("px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all", action === a ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-              {a.charAt(0) + a.slice(1).toLowerCase()}
+              {getAuditActionLabel(a)}
             </button>
           ))}
         </div>
@@ -68,7 +68,7 @@ export default function AuditLogsPage() {
 
       {/* Logs */}
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="table-wrap overflow-x-auto">
           <table className="w-full data-table">
             <thead><tr>
               <th className="text-left">When</th>

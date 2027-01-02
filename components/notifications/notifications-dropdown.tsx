@@ -75,7 +75,7 @@ export function NotificationsDropdown({ userId }: { userId: string }) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -10 }}
               transition={{ duration: 0.15 }}
-              className="absolute right-0 top-12 w-80 sm:w-96 z-50 bg-card border border-border rounded-2xl shadow-xl overflow-hidden"
+              className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-12 w-auto sm:w-96 z-50 bg-card border border-border rounded-2xl shadow-xl overflow-hidden"
             >
               {/* Header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-border">

@@ -25,6 +25,12 @@ export async function POST(req: NextRequest) {
       },
     });
     if (!purchase) return NextResponse.json({ error: "Purchase not found" }, { status: 404 });
+    if (session.user.role === "SITE_MANAGER") {
+      const assignment = await prisma.projectAssignment.findFirst({
+        where: { projectId: purchase.projectId, userId: session.user.id, isActive: true },
+      });
+      if (!assignment) return NextResponse.json({ error: "No access to this project" }, { status: 403 });
+    }
     if (amount > purchase.amountDue) {
       return NextResponse.json({ error: `Amount exceeds balance due: ${purchase.amountDue}` }, { status: 400 });
     }

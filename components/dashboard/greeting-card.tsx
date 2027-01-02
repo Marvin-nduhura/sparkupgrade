@@ -13,9 +13,16 @@ function getGreeting() {
   return { text: "Good Night", icon: Moon };
 }
 
+function greetingName(fullName?: string | null) {
+  const parts = (fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "there";
+  const skip = /^(system|mr|mrs|ms|miss|dr|eng|hon)$/i;
+  return parts.find((p) => !skip.test(p)) || parts[parts.length - 1];
+}
+
 export function GreetingCard({ session }: { session: Session }) {
   const { text, icon: Icon } = getGreeting();
-  const firstName = session.user.name.split(" ")[0];
+  const firstName = greetingName(session.user.name);
 
   return (
     <motion.div

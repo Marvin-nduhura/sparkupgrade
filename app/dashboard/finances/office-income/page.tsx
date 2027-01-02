@@ -219,7 +219,7 @@ function OfficeIncomeModal({ record, onClose, onSuccess }: {
           <button onClick={onClose} className="p-2 hover:bg-muted rounded-xl"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Amount (UGX) *</label>
               <input {...register("amount", { valueAsNumber: true, required: true, min: 1 })}
@@ -235,7 +235,7 @@ function OfficeIncomeModal({ record, onClose, onSuccess }: {
             <input {...register("source", { required: true })}
               placeholder="e.g., Rent income, Consulting fee, Grant" className="input-styled" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Payment Method</label>
               <select {...register("paymentMethod")} className="input-styled">

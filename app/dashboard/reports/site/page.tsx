@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
 import {
   ExceptionsPanel, GlossaryPanel, MetricCard, OwnerLine, PeriodNarrative,
@@ -49,13 +50,7 @@ export default function SiteManagerReportPage() {
       if (projectId) p.set("projectId", projectId);
       if (apiStart) p.set("startDate", apiStart);
       if (apiEnd) p.set("endDate", apiEnd);
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url;
-      a.download = `site-report-${Date.now()}.${fmt === "excel" ? "xlsx" : fmt === "word" ? "doc" : "html"}`;
-      a.click(); URL.revokeObjectURL(url);
+      await downloadReportFile(p, `site-report-${Date.now()}`);
       toast.success("Report downloaded!");
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }
@@ -72,7 +67,7 @@ export default function SiteManagerReportPage() {
           <h1 className="text-2xl font-bold font-display">My site accountability</h1>
           <p className="text-sm text-muted-foreground">Money you received, costs you committed, and anything still unpaid on your assigned sites</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           {(["pdf", "excel", "word"] as const).map(fmt => (
             <motion.button key={fmt} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={() => handleDownload(fmt)} disabled={!!downloading}

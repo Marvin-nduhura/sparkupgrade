@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createAuditLog } from "@/lib/audit";
+import { assertPermission } from "@/lib/access";
+import { handleApiError } from "@/lib/errors";
 
 export async function GET(req: NextRequest) {
   try {
@@ -63,6 +65,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    await assertPermission(session, "manage_inventory");
 
     const body = await req.json();
     const { name, description, unit, category, minimumQuantity, currentQuantity, unitPrice } = body;
@@ -100,7 +103,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(item, { status: 201 });
   } catch (err: any) {
-    console.error(err);
-    return NextResponse.json({ error: err.message || "Server error" }, { status: 500 });
+    return handleApiError(err);
   }
 }

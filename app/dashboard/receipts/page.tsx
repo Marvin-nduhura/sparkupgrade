@@ -11,6 +11,7 @@ import { cn, formatDate } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
 import { toast } from "sonner";
+import { downloadUrl } from "@/lib/client-download";
 import { useSession } from "next-auth/react";
 
 const TYPE_TABS = [
@@ -20,7 +21,7 @@ const TYPE_TABS = [
   { value: "utilities", label: "Utilities", icon: Zap },
   { value: "charges", label: "Charges", icon: AlertCircle },
   { value: "other", label: "Other", icon: FileText },
-  { value: "office", label: "Office", icon: CreditCard },
+  { value: "office", label: "Office", icon: CreditCard, roles: ["SYSTEM_ADMIN", "ACCOUNTANT"] },
 ];
 
 export default function ReceiptsPage() {
@@ -33,6 +34,7 @@ export default function ReceiptsPage() {
   const debouncedSearch = useDebounce(search, 300);
   const queryClient = useQueryClient();
   const canDelete = session?.user?.role === "SYSTEM_ADMIN" || session?.user?.role === "ACCOUNTANT";
+  const isSiteManager = session?.user?.role === "SITE_MANAGER";
 
   const { data, isLoading } = useQuery({
     queryKey: ["all-receipts", debouncedSearch, type, page],
@@ -61,14 +63,14 @@ export default function ReceiptsPage() {
   };
 
   const downloadReceipt = (url: string, name: string) => {
-    const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+    downloadUrl(url, name).catch(() => toast.error("Could not download receipt"));
   };
 
   return (
     <div className="page-container">
       <div className="section-header">
         <div>
-          <h1 className="text-2xl font-bold">All Receipts</h1>
+          <h1 className="text-2xl font-bold">{isSiteManager ? "Site Receipts" : "All Receipts"}</h1>
           <p className="text-sm text-muted-foreground">{pagination?.total || 0} receipts across all categories</p>
         </div>
         <Receipt className="w-5 h-5 text-primary" />
@@ -80,7 +82,7 @@ export default function ReceiptsPage() {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search receipts by filename..." className="input-styled pl-10" />
         </div>
         <div className="flex gap-1 overflow-x-auto scrollbar-hide bg-muted p-1 rounded-xl">
-          {TYPE_TABS.map(t => (
+          {TYPE_TABS.filter(t => !("roles" in t) || !t.roles || t.roles.includes(session?.user?.role as string)).map(t => (
             <button key={t.value} onClick={() => { setType(t.value); setPage(1); }}
               className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all",
                 type === t.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>

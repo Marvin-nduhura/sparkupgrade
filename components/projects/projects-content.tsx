@@ -51,7 +51,7 @@ export function ProjectsContent({ initialProjects, session }: ProjectsContentPro
   const canCreate = session.user.role === "SYSTEM_ADMIN";
 
   return (
-    <div className="page-container pb-24 md:pb-8">
+    <div className="page-container">
       {/* Header */}
       <div className="section-header">
         <div>

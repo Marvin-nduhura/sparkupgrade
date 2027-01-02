@@ -116,7 +116,7 @@ export function DashboardContent({
   }
 
   return (
-    <div className="page-container pb-24 md:pb-8">
+    <div className="page-container">
       {/* Greeting */}
       <GreetingCard session={session} />
 
@@ -125,7 +125,7 @@ export function DashboardContent({
         variants={containerVariants}
         initial="hidden"
         animate="show"
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mt-6"
+        className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 mt-6"
       >
         {statCards.map((card, i) => (
           <motion.div key={card.label} variants={itemVariants}>

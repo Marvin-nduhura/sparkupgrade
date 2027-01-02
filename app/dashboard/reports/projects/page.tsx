@@ -7,6 +7,7 @@ import { Building2, Download, Loader2, ChevronLeft, ChevronRight, MapPin, Users,
 import Link from "next/link";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 
 export default function ProjectReportsPage() {
   const [selectedProject, setSelectedProject] = useState("");
@@ -35,12 +36,7 @@ export default function ProjectReportsPage() {
     setDownloading(projectId);
     try {
       const p = new URLSearchParams({ format: "pdf", period: "year", projectId });
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = `project-report-${projectId}.html`; a.click();
-      URL.revokeObjectURL(url);
+      await downloadReportFile(p, `project-report-${projectId}`);
       toast.success("Report downloaded!");
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }

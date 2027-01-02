@@ -110,10 +110,10 @@ export default async function DashboardPage() {
       assignedProjects = myProjects.map((a) => a.project);
     }
 
-    // Recent audit logs
     recentActivity = await prisma.auditLog.findMany({
       take: 8,
       orderBy: { createdAt: "desc" },
+      where: role === "SITE_MANAGER" ? { userId } : undefined,
       include: {
         user: { select: { name: true, avatar: true, role: true } },
       },

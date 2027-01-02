@@ -58,7 +58,7 @@ export function PeriodSelector({ state, onChange, projects = [], selectedProject
       {/* Project filter */}
       {showProject && onProjectChange && (
         <select value={selectedProject} onChange={e => onProjectChange(e.target.value)}
-          className="input-styled flex-1 min-w-36">
+          className="input-styled flex-1 min-w-0 w-full sm:min-w-36">
           <option value="">All Projects</option>
           {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

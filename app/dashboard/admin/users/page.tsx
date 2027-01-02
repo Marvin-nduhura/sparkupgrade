@@ -265,7 +265,7 @@ function EditUserModal({ user, onClose, onSuccess }: { user: any; onClose: () =>
             </select>
           </div>
           <div><label className="text-sm font-medium mb-1.5 block">Phone</label><input {...register("phone")} className="input-styled" /></div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-sm font-medium mb-1.5 block">MTN Number</label><input {...register("mtnNumber")} placeholder="+256 77X XXX XXX" className="input-styled text-sm" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Airtel Number</label><input {...register("airtelNumber")} placeholder="+256 75X XXX XXX" className="input-styled text-sm" /></div>
           </div>

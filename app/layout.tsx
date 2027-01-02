@@ -5,6 +5,8 @@ import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { PWAInstallPrompt } from "@/components/pwa/install-prompt";
+import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { AppleSplashLinks } from "@/components/pwa/apple-splash";
 
 export const metadata: Metadata = {
   title: {
@@ -16,9 +18,28 @@ export const metadata: Metadata = {
   keywords: ["construction management", "site manager", "inventory", "finance", "Uganda"],
   authors: [{ name: "Spark Construction Limited" }],
   creator: "Spark Construction Limited",
-  manifest: "/manifest.json",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "BuildSpark" },
+  applicationName: "BuildSpark",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "BuildSpark",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180" },
+    ],
+    shortcut: "/favicon-32x32.png",
+  },
   formatDetection: { telephone: false },
+  other: {
+    "mobile-web-app-capable": "yes",
+    "msapplication-TileColor": "#f97316",
+    "msapplication-config": "/browserconfig.xml",
+  },
   openGraph: {
     type: "website",
     siteName: "BuildSpark",
@@ -49,10 +70,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
-        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" sizes="167x167" href="/icons/apple-touch-icon-167.png" />
+        <link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152.png" />
+        <link rel="apple-touch-icon" sizes="120x120" href="/icons/apple-touch-icon-120.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+        {/* No crossorigin — Chrome on Android rejects credentialed manifests */}
+        <link rel="manifest" href="/manifest.json" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="BuildSpark" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <AppleSplashLinks />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){window.addEventListener("beforeinstallprompt",function(e){window.__pwaPrompt=e;window.dispatchEvent(new Event("pwa-ready"));});})();`,
+          }}
+        />
       </head>
       <body className="font-sans antialiased">
         <AuthProvider>
@@ -64,6 +99,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               disableTransitionOnChange={false}
             >
               {children}
+              <RegisterServiceWorker />
               <PWAInstallPrompt />
               <Toaster
                 position="top-right"

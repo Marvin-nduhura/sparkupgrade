@@ -10,6 +10,7 @@ import {
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { ExceptionsPanel, GlossaryPanel, MetricCard, OwnerLine, ReportMeta } from "@/components/reports/accountability-ui";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 import { format, getYear, getMonth, getDaysInMonth, startOfMonth, endOfMonth } from "date-fns";
 import { useRouter } from "next/navigation";
 
@@ -71,7 +72,7 @@ function ProjectBreakdownRow({ proj }: { proj: any }) {
           >
             <div className="p-4 space-y-3">
               {/* Income vs Expenditure mini grid */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-green-50 dark:bg-green-950/20 rounded-xl p-3">
                   <p className="text-[10px] text-muted-foreground mb-1">Money Received</p>
                   <p className="font-bold text-green-600">{formatCurrency(proj.received)}</p>
@@ -153,13 +154,7 @@ export default function BalanceSheetPage() {
     setDownloading(fmt);
     try {
       const p = new URLSearchParams({ format: fmt, period: "year" });
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url;
-      a.download = `balance-sheet-${computedAsOf}.${fmt === "excel" ? "xlsx" : fmt === "word" ? "doc" : "html"}`;
-      a.click(); URL.revokeObjectURL(url);
+      await downloadReportFile(p, `balance-sheet-${computedAsOf}`);
       toast.success("Balance sheet downloaded!");
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }
@@ -177,15 +172,15 @@ export default function BalanceSheetPage() {
   return (
     <div className="page-container">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 mb-6">
+        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors self-start">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Statement of funds</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-display font-bold">Statement of funds</h1>
           <p className="text-sm text-muted-foreground">Management view of money in vs committed spend as at {modeLabel} — not a statutory balance sheet</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
             <motion.button key={fmt} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={() => handleDownload(fmt)} disabled={!!downloading}

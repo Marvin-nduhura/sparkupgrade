@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, Suspense } from "react";
-import { signIn } from "next-auth/react";
+import { useState, Suspense, useEffect } from "react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,6 +24,11 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const error = searchParams.get("error");
+  const { status } = useSession();
+
+  useEffect(() => {
+    if (status === "authenticated") window.location.href = "/dashboard";
+  }, [status]);
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -112,7 +117,7 @@ function LoginForm() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
-          className="rounded-3xl p-8 border border-white/10"
+          className="rounded-3xl p-5 sm:p-8 border border-white/10"
           style={{ background: "rgba(255,255,255,0.08)", backdropFilter: "blur(20px)" }}
         >
           <h2 className="text-xl font-semibold text-white mb-1">Welcome Back</h2>
@@ -223,7 +228,10 @@ function LoginForm() {
           </p>
         </motion.div>
 
-        <p className="text-center text-xs text-slate-600 mt-6">
+        <p className="text-center text-xs text-slate-500 mt-4">
+          Install BuildSpark from your browser: Chrome/Edge menu → Install app. iPhone: Safari → Share → Add to Home Screen.
+        </p>
+        <p className="text-center text-xs text-slate-600 mt-3">
           © 2024 Spark Construction Limited. All rights reserved.
         </p>
       </motion.div>

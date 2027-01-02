@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 import { useRouter } from "next/navigation";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
@@ -193,13 +194,7 @@ export default function ComprehensiveReportPage() {
       if (projectId) p.set("projectId", projectId);
       if (apiStart) p.set("startDate", apiStart);
       if (apiEnd) p.set("endDate", apiEnd);
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url;
-      a.download = `comprehensive-report-${Date.now()}.${fmt === "excel" ? "xlsx" : fmt === "word" ? "doc" : "html"}`;
-      a.click(); URL.revokeObjectURL(url);
+      await downloadReportFile(p, `comprehensive-report-${Date.now()}`);
       toast.success(`Downloaded as ${fmt.toUpperCase()}`);
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }
@@ -217,15 +212,15 @@ export default function ComprehensiveReportPage() {
   return (
     <div className="page-container">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 mb-6">
+        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors self-start">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Line-by-line accountability</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-display font-bold">Line-by-line accountability</h1>
           <p className="text-sm text-muted-foreground">Every receipt, purchase, and cost with who recorded it — plus exceptions that need an owner</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
             <motion.button key={fmt} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={() => handleDownload(fmt)} disabled={!!downloading}

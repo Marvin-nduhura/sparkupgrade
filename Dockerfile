@@ -63,6 +63,20 @@ COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma/engines ./no
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin ./node_modules/.bin
 # bcryptjs needed by the seed step
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bcryptjs ./node_modules/bcryptjs
+# pdfkit (external) + its runtime deps for report downloads
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/pdfkit ./node_modules/pdfkit
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/fontkit ./node_modules/fontkit
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/linebreak ./node_modules/linebreak
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/png-js ./node_modules/png-js
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/unicode-properties ./node_modules/unicode-properties
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/unicode-trie ./node_modules/unicode-trie
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/restructure ./node_modules/restructure
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/brotli ./node_modules/brotli
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/dfa ./node_modules/dfa
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/base64-js ./node_modules/base64-js
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/pako ./node_modules/pako
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/fflate ./node_modules/fflate
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@noble ./node_modules/@noble
 
 # Uploads volume mount point
 RUN mkdir -p /data/uploads && chown nextjs:nodejs /data/uploads

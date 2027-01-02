@@ -13,8 +13,11 @@ import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 export default function InventoryUsagePage() {
+  const { data: session } = useSession();
+  const canRecord = session?.user?.role !== "ACCOUNTANT";
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
@@ -48,15 +51,16 @@ export default function InventoryUsagePage() {
   return (
     <div className="page-container">
       {/* Header with back button */}
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 mb-6">
+        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors self-start">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Inventory Usage & Restock</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-display font-bold">Inventory Usage & Restock</h1>
           <p className="text-sm text-muted-foreground">{pagination?.total || 0} records</p>
         </div>
-        <div className="flex gap-2">
+        {canRecord && (
+        <div className="flex flex-wrap gap-2">
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
             onClick={() => openModal("RESTOCK")}
             className="flex items-center gap-2 px-3 py-2 bg-green-500 text-white rounded-xl text-sm font-semibold hover:bg-green-600 transition-colors">
@@ -68,6 +72,7 @@ export default function InventoryUsagePage() {
             <TrendingDown className="w-4 h-4" /> Record Use
           </motion.button>
         </div>
+        )}
       </div>
 
       {/* Filters */}
@@ -101,7 +106,7 @@ export default function InventoryUsagePage() {
         </div>
       ) : (
         <div className="bg-card border border-border rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="table-wrap overflow-x-auto">
             <table className="w-full data-table">
               <thead><tr>
                 <th className="text-left">Item</th>
@@ -285,7 +290,7 @@ function UsageModal({ type, projects, onClose, onSuccess }: {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Quantity *</label>
               <input {...register("quantity", { valueAsNumber: true, required: true, min: 0.01 })}

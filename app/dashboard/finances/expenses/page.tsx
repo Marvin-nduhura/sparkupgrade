@@ -299,7 +299,7 @@ function AddExpenseModal({ type, editRecord, projects, onClose, onSuccess }: {
               "e.g., Safety equipment, First aid kit"
             } className="input-styled" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Category</label>
               <select {...register("category")} className="input-styled">
@@ -311,7 +311,7 @@ function AddExpenseModal({ type, editRecord, projects, onClose, onSuccess }: {
               <input {...register("date")} type="date" className="input-styled" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Amount (UGX) *</label>
               <input {...register("amount", { valueAsNumber: true, required: true, min: 1 })} type="number" min="1" step="any" placeholder="0" className="input-styled font-bold" />

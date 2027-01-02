@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -15,10 +16,13 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { AddInstallmentModal } from "@/components/purchases/add-installment-modal";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
 import { useRef } from "react";
+import { Portal } from "@/components/ui/portal";
 
 const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER", "MTN_MOBILE_MONEY", "AIRTEL_MONEY", "CHEQUE", "OTHER"];
 
 export default function PurchasesPage() {
+  const { data: session } = useSession();
+  const canCreate = session?.user?.role === "SYSTEM_ADMIN" || session?.user?.role === "SITE_MANAGER";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
@@ -49,9 +53,11 @@ export default function PurchasesPage() {
           <h1 className="text-2xl font-display font-bold">Purchases</h1>
           <p className="text-sm text-muted-foreground">{pagination?.total || 0} purchases recorded</p>
         </div>
+        {canCreate && (
         <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => setCreateOpen(true)} className="btn-brand flex items-center gap-2 text-sm">
           <Plus className="w-4 h-4" /> Record Purchase
         </motion.button>
+        )}
       </div>
 
       {/* Filters */}
@@ -132,6 +138,7 @@ export default function PurchasesPage() {
                       <CreditCard className="w-3 h-3" />Add Payment
                     </button>
                   )}
+                  {session?.user?.role !== "ACCOUNTANT" && (
                   <button
                     onClick={() => {
                       if (!confirm("Delete this purchase? This will reverse inventory quantities.")) return;
@@ -143,6 +150,7 @@ export default function PurchasesPage() {
                     className="text-xs px-3 py-1.5 bg-red-50 dark:bg-red-950/20 text-red-500 hover:bg-red-100 rounded-lg flex items-center gap-1 transition-colors ml-auto">
                     <AlertTriangle className="w-3 h-3" />Delete
                   </button>
+                  )}
                 </div>
               </motion.div>
             );
@@ -201,9 +209,9 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
   const totalAmount = watchItems.reduce((s: number, i: any) => s + (Number(i.quantity) * Number(i.unitPrice)), 0);
   const initialPayment = Number(watch("initialPayment")) || 0;
 
-  useState(() => {
+  useEffect(() => {
     fetch("/api/projects?limit=50").then(r => r.json()).then(d => setProjects(d.projects || []));
-  });
+  }, []);
 
   const searchInventory = async (idx: number, q: string) => {
     setInventorySearch(p => ({ ...p, [idx]: q }));
@@ -258,8 +266,9 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+    <Portal>
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="relative bg-card rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto scrollbar-thin">
         <div className="sticky top-0 bg-card/95 backdrop-blur-sm px-6 pt-6 pb-4 border-b border-border flex items-center justify-between z-10">
           <div className="flex items-center gap-3">
@@ -269,7 +278,7 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
           <button onClick={onClose} className="p-2 hover:bg-muted rounded-xl"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-5">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Project *</label>
               <select {...register("projectId", { required: true })} className="input-styled">
@@ -320,7 +329,7 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
                     </div>
                     {fields.length > 1 && <button type="button" onClick={() => remove(idx)} className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg flex-shrink-0"><X className="w-3.5 h-3.5" /></button>}
                   </div>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div><input {...register(`items.${idx}.quantity`, { valueAsNumber: true })} type="number" min="0.01" step="any" placeholder="Qty" className="input-styled text-sm" /></div>
                     <div><select {...register(`items.${idx}.unit`)} className="input-styled text-sm">{["bags","tonnes","pieces","metres","litres","kgs","rolls","boxes","sets","sheets"].map(u => <option key={u} value={u}>{u}</option>)}</select></div>
                     <div><input {...register(`items.${idx}.unitPrice`, { valueAsNumber: true })} type="number" min="0" step="any" placeholder="Unit price" className="input-styled text-sm" /></div>
@@ -336,7 +345,7 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
           </div>
 
           {/* Payment */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Initial Payment (UGX)</label>
               <input {...register("initialPayment", { valueAsNumber: true })} type="number" min="0" max={totalAmount} className="input-styled" />
@@ -390,6 +399,7 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
         </form>
       </motion.div>
     </div>
+    </Portal>
   );
 }
 
@@ -404,7 +414,8 @@ function PurchaseDetailModal({ purchase, onClose, onViewReceipt }: { purchase: a
   })();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+    <Portal>
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} className="relative bg-card rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto scrollbar-thin">
         <div className="px-6 pt-6 pb-4 border-b border-border flex items-center justify-between">
@@ -412,7 +423,7 @@ function PurchaseDetailModal({ purchase, onClose, onViewReceipt }: { purchase: a
           <button onClick={onClose} className="p-2 hover:bg-muted rounded-xl"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div><p className="text-muted-foreground text-xs">Project</p><p className="font-semibold">{purchase.project?.name}</p></div>
             <div><p className="text-muted-foreground text-xs">Date</p><p className="font-semibold">{formatDate(purchase.purchaseDate)}</p></div>
             <div><p className="text-muted-foreground text-xs">Total Amount</p><p className="font-bold text-primary">{formatCurrency(purchase.totalAmount)}</p></div>
@@ -503,5 +514,6 @@ function PurchaseDetailModal({ purchase, onClose, onViewReceipt }: { purchase: a
         </div>
       </motion.div>
     </div>
+    </Portal>
   );
 }

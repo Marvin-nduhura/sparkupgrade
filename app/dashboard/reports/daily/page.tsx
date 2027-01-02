@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
@@ -43,13 +44,7 @@ export default function DailyReportPage() {
     try {
       const p = new URLSearchParams({ format: fmt, period: "day", startDate: reportDate, type: "daily" });
       if (projectId) p.set("projectId", projectId);
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url;
-      a.download = `daily-report-${reportDate}.${fmt === "excel" ? "xlsx" : fmt === "word" ? "doc" : "html"}`;
-      a.click(); URL.revokeObjectURL(url);
+      await downloadReportFile(p, `daily-report-${reportDate}`);
       toast.success(`Daily report downloaded as ${fmt.toUpperCase()}`);
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }
@@ -61,15 +56,15 @@ export default function DailyReportPage() {
   return (
     <div className="page-container">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 mb-6">
+        <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors self-start">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Daily accountability log</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-display font-bold">Daily accountability log</h1>
           <p className="text-sm text-muted-foreground">What was received, bought, and used on {format(new Date(reportDate + "T00:00:00"), "EEEE, dd MMM yyyy")} — blank sites still appear</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={() => refetch()} className="p-2 hover:bg-muted rounded-xl transition-colors" title="Refresh">
             <RefreshCw className="w-4 h-4" />
           </button>

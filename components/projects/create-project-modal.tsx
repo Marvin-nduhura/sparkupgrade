@@ -9,6 +9,7 @@ import {
   X, Building2, MapPin, Navigation, Upload, Loader2, Map
 } from "lucide-react";
 import { toast } from "sonner";
+import { Portal } from "@/components/ui/portal";
 
 const schema = z.object({
   name: z.string().min(3, "Project name must be at least 3 characters"),
@@ -115,8 +116,9 @@ export function CreateProjectModal({
   if (!open) return null;
 
   return (
+    <Portal>
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+      <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -260,7 +262,7 @@ export function CreateProjectModal({
             </div>
 
             {/* Dates */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium mb-1.5 block">Start Date</label>
                 <input {...register("startDate")} type="date" className="input-styled" />
@@ -295,5 +297,6 @@ export function CreateProjectModal({
         </motion.div>
       </div>
     </AnimatePresence>
+    </Portal>
   );
 }

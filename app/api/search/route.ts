@@ -12,6 +12,7 @@ export async function GET(req: NextRequest) {
     const q = url.searchParams.get("q") || "";
 
     if (!q || q.length < 2) return NextResponse.json({ results: [] });
+    const qLower = q.toLowerCase();
 
     const results: any[] = [];
 
@@ -69,14 +70,15 @@ export async function GET(req: NextRequest) {
       }))
     );
 
-    // Users (admin only)
-    if (session.user.role === "SYSTEM_ADMIN") {
+    // Users — admins search everyone; other roles can find colleagues by name/email
+    if (session.user.role === "SYSTEM_ADMIN" || qLower.length >= 2) {
       const users = await prisma.user.findMany({
         where: {
           OR: [
             { name: { contains: q, mode: "insensitive" } },
             { email: { contains: q, mode: "insensitive" } },
           ],
+          ...(session.user.role !== "SYSTEM_ADMIN" ? { isActive: true } : {}),
         },
         take: 3,
         select: { id: true, name: true, email: true, role: true },
@@ -88,7 +90,10 @@ export async function GET(req: NextRequest) {
           type: "user",
           title: u.name,
           subtitle: `${u.email} • ${u.role}`,
-          href: `/dashboard/admin/users/${u.id}`,
+          href:
+            session.user.role === "SYSTEM_ADMIN"
+              ? `/dashboard/admin/users/${u.id}`
+              : `/dashboard/profile`,
         }))
       );
     }

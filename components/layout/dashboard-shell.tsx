@@ -77,6 +77,7 @@ const navItems: NavItem[] = [
   { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3, roles: ["SYSTEM_ADMIN", "ACCOUNTANT"], panel: "site" },
   { label: "Site Analytics", href: "/dashboard/analytics", icon: BarChart3, roles: ["SITE_MANAGER"], panel: "site" },
   { label: "All Receipts", href: "/dashboard/receipts", icon: Receipt, roles: ["SYSTEM_ADMIN", "ACCOUNTANT"], panel: "site" },
+  { label: "Site Receipts", href: "/dashboard/receipts", icon: Receipt, roles: ["SITE_MANAGER"], panel: "site" },
   { label: "Site Media", href: "/dashboard/media", icon: Camera, roles: ["SYSTEM_ADMIN", "SITE_MANAGER", "ACCOUNTANT"], panel: "site" },
   { label: "Map View", href: "/dashboard/map", icon: Map, roles: ["SYSTEM_ADMIN", "SITE_MANAGER", "ACCOUNTANT"], panel: "both" },
   { label: "Notifications", href: "/dashboard/notifications", icon: Bell, roles: ["SYSTEM_ADMIN", "SITE_MANAGER", "ACCOUNTANT"], panel: "both" },
@@ -122,6 +123,7 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [panel, setPanel] = useState<AdminPanel>("site");
   const pathname = usePathname();
@@ -182,13 +184,29 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
   // Auto-close mobile sidebar on nav
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
+  // Keep the dock pinned; hide only while the on-screen keyboard is open
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      setKeyboardOpen(window.innerHeight - vv.height > 120);
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
   const breadcrumb = pathname
     .split("/").filter(Boolean).slice(1)
     .map(s => s.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()))
     .join(" › ") || "Dashboard";
 
   return (
-    <div className="flex flex-col h-screen bg-background overflow-hidden">
+    <div className="flex flex-col h-[100dvh] max-h-[100dvh] bg-background overflow-hidden">
       <LocationTracker enabled={userRole === "SITE_MANAGER"} />
 
       {/* ── Top row: sidebar + main ── */}
@@ -199,7 +217,7 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
           {sidebarOpen && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setSidebarOpen(false)}
-              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" />
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden" />
           )}
         </AnimatePresence>
 
@@ -245,7 +263,7 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
           {/* Top bar */}
-          <header className="h-14 flex-shrink-0 bg-card/95 backdrop-blur-xl border-b border-border flex items-center px-3 gap-2 sticky top-0 z-30">
+          <header className="min-h-14 flex-shrink-0 bg-card/95 backdrop-blur-xl border-b border-border flex items-center px-2 sm:px-3 gap-1.5 sm:gap-2 sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
 
             {/* Mobile hamburger */}
             <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 rounded-xl hover:bg-muted transition-colors flex-shrink-0">
@@ -268,31 +286,23 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
               </button>
             )}
 
-            {/* Home */}
+            {/* Home — desktop only; phones use the dock */}
             <Link href="/dashboard"
-              className={cn("p-2 rounded-xl hover:bg-muted transition-colors flex-shrink-0",
+              className={cn("hidden md:flex p-2 rounded-xl hover:bg-muted transition-colors flex-shrink-0",
                 pathname === "/dashboard" ? "text-primary bg-primary/10" : "text-muted-foreground")}
               title="Dashboard home">
               <Home className="w-4 h-4" />
             </Link>
 
-            {/* Breadcrumb */}
-            <div className="hidden sm:flex items-center gap-1 text-sm text-muted-foreground flex-1 min-w-0 ml-1">
-              <ChevronRight className="w-3 h-3 flex-shrink-0" />
+            {/* Title / breadcrumb */}
+            <div className="flex items-center gap-1 text-sm text-muted-foreground flex-1 min-w-0 ml-0.5">
+              <ChevronRight className="hidden sm:block w-3 h-3 flex-shrink-0" />
               <span className="text-foreground font-medium truncate">{breadcrumb}</span>
             </div>
-            <div className="flex-1 sm:flex-none" />
-
-            {/* Theme toggle (mobile) */}
-            <button onClick={() => setTheme(nextTheme)}
-              className="md:hidden p-2 rounded-xl hover:bg-muted transition-colors text-muted-foreground flex-shrink-0"
-              title={themeLabel}>
-              <ThemeIcon className="w-4 h-4" />
-            </button>
 
             {/* Search */}
             <button onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-muted text-muted-foreground text-sm hover:bg-muted/80 transition-colors sm:w-44 flex-shrink-0">
+              className="flex items-center gap-2 p-2 sm:px-3 sm:py-2 rounded-xl bg-muted text-muted-foreground text-sm hover:bg-muted/80 transition-colors sm:w-44 flex-shrink-0">
               <Search className="w-4 h-4 flex-shrink-0" />
               <span className="hidden sm:block text-xs">Search...</span>
             </button>
@@ -305,17 +315,10 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
               title="Settings">
               {getInitials(session.user.name)}
             </Link>
-
-            {/* Logout — in header on mobile */}
-            <button onClick={() => signOut({ callbackUrl: "/login" })}
-              className="md:hidden p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/20 text-red-500 transition-colors flex-shrink-0"
-              title="Sign out">
-              <LogOut className="w-4 h-4" />
-            </button>
           </header>
 
-          {/* Page content — scrollable, leaves room for bottom nav */}
-          <main className="flex-1 overflow-y-auto scrollbar-thin pb-16">
+          {/* Extra bottom padding on phones so content clears the fixed dock */}
+          <main className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-4">
             <motion.div key={pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
               {children}
             </motion.div>
@@ -323,9 +326,15 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
         </div>
       </div>
 
-      {/* ── Bottom Nav — visible on BOTH mobile and desktop ── */}
-      <nav className="flex-shrink-0 bg-card/95 backdrop-blur-xl border-t border-border z-30 sticky bottom-0">
-        <div className="flex items-center justify-around px-2 py-1.5 max-w-screen-lg mx-auto">
+      {/* ── Bottom Nav — pinned to the viewport on phones ── */}
+      <nav
+        className={cn(
+          "md:hidden fixed inset-x-0 bottom-0 z-40 bg-card/95 backdrop-blur-xl border-t border-border pb-[env(safe-area-inset-bottom)]",
+          keyboardOpen && "hidden"
+        )}
+        style={{ position: "fixed", transform: "translateZ(0)" }}
+      >
+        <div className="flex items-center justify-around px-1 py-1 max-w-screen-lg mx-auto">
           {bottomNav.map(item => (
             <Link key={item.href} href={item.href}
               className={cn(

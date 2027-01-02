@@ -3,6 +3,8 @@
 import { motion } from "framer-motion";
 import { X, Download, ZoomIn, ZoomOut, ExternalLink, FileText, FileImage, File } from "lucide-react";
 import { useState } from "react";
+import { downloadUrl } from "@/lib/client-download";
+import { Portal } from "@/components/ui/portal";
 
 function getFileType(url: string): "image" | "pdf" | "word" | "excel" | "other" {
   // Handle base64 data URLs (stored in DB for Render free tier)
@@ -39,27 +41,9 @@ export function ReceiptViewModal({
   const displayName = fileName || url.split("/").pop() || "receipt";
 
   const handleDownload = () => {
-    if (url.startsWith("data:")) {
-      // Base64 data URL — create a blob and trigger download
-      const [meta, data] = url.split(",");
-      const mime = meta.split(":")[1].split(";")[0];
-      const binary = atob(data);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      const blob = new Blob([bytes], { type: mime });
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = fileName || `receipt.${mime.split("/")[1] || "jpg"}`;
-      a.click();
-      URL.revokeObjectURL(blobUrl);
-    } else {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName || url.split("/").pop() || "receipt";
-      a.target = "_blank";
-      a.click();
-    }
+    downloadUrl(url, displayName).catch(() => {
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
   };
 
   const handleOpenExternal = () => {
@@ -79,7 +63,8 @@ export function ReceiptViewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <Portal>
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0 }} animate={{ opacity: 1 }}
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"
@@ -184,5 +169,6 @@ export function ReceiptViewModal({
         </div>
       </motion.div>
     </div>
+    </Portal>
   );
 }

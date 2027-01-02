@@ -86,6 +86,20 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     });
     if (!purchase) return NextResponse.json({ error: "Purchase not found" }, { status: 404 });
 
+    if (session!.user.role === "ACCOUNTANT") {
+      return NextResponse.json({ error: "Accountants cannot delete purchases" }, { status: 403 });
+    }
+
+    if (session!.user.role === "SITE_MANAGER") {
+      if (purchase.purchasedById !== session!.user.id) {
+        return NextResponse.json({ error: "You can only delete your own purchases." }, { status: 403 });
+      }
+      const assignment = await prisma.projectAssignment.findFirst({
+        where: { projectId: purchase.projectId, userId: session!.user.id, isActive: true },
+      });
+      if (!assignment) return NextResponse.json({ error: "Access denied" }, { status: 403 });
+    }
+
     await assertEditWindow(session, purchase.createdAt);
 
     // Reverse inventory quantities

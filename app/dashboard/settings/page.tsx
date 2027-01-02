@@ -14,6 +14,7 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { cn, getInitials, getAvatarColor } from "@/lib/utils";
 import { useRef } from "react";
+import { PWAInstallButton, PWAInstallCard } from "@/components/pwa/install-prompt";
 
 const THEMES = [
   { id: "system", label: "System", icon: Monitor },
@@ -46,18 +47,21 @@ export default function SettingsPage() {
           <h1 className="text-2xl font-display font-bold">Settings</h1>
           <p className="text-sm text-muted-foreground">Manage your account and preferences</p>
         </div>
-        <motion.button
-          whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-red-500 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all">
-          <LogOut className="w-4 h-4" /> Sign Out
-        </motion.button>
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <PWAInstallButton />
+          <motion.button
+            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-red-500 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all">
+            <LogOut className="w-4 h-4" /> Sign Out
+          </motion.button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-6">
         {/* Sidebar tabs */}
         <div className="sm:w-48 flex-shrink-0">
-          <nav className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible scrollbar-hide bg-card border border-border rounded-2xl p-2">
+          <nav className="flex flex-wrap sm:flex-col gap-1 bg-card border border-border rounded-2xl p-2">
             {tabs.map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)}
                 className={cn("flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all text-left w-full",
@@ -219,6 +223,10 @@ function AppearanceTab({ theme, setTheme }: { theme: string | undefined; setThem
     <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
       <h3 className="font-display font-semibold">Appearance</h3>
       <div>
+        <p className="text-sm font-medium mb-3">Install app</p>
+        <PWAInstallCard />
+      </div>
+      <div>
         <p className="text-sm font-medium mb-3">Theme Mode</p>
         <div className="flex gap-3">
           {THEMES.map(t => (
@@ -347,7 +355,7 @@ function CompanySettingsTab() {
     <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
       <h3 className="font-display font-semibold">Company Settings</h3>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-w-lg">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><label className="text-sm font-medium mb-1.5 block">Company Name</label>
             <input {...register("companyName")} className="input-styled" /></div>
           <div><label className="text-sm font-medium mb-1.5 block">Phone</label>
@@ -361,7 +369,7 @@ function CompanySettingsTab() {
           <input {...register("address")} className="input-styled" /></div>
         <div className="border-t border-border pt-4">
           <p className="font-medium text-sm mb-3">Mobile Money Numbers</p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label className="text-sm font-medium mb-1.5 block">MTN Number</label>
               <input {...register("mtnNumber")} className="input-styled" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Airtel Number</label>
@@ -370,7 +378,7 @@ function CompanySettingsTab() {
         </div>
         <div className="border-t border-border pt-4">
           <p className="font-medium text-sm mb-3">Bank Accounts</p>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label className="text-sm font-medium mb-1.5 block">Bank 1 Name</label>
               <input {...register("bankName1")} className="input-styled" /></div>
             <div><label className="text-sm font-medium mb-1.5 block">Account 1</label>

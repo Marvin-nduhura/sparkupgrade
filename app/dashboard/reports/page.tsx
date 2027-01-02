@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { FileText, Download, BarChart3, TrendingUp, Loader2 } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 import { RevenueChart } from "@/components/charts/revenue-chart";
 import { ExpenseBreakdownChart } from "@/components/charts/expense-breakdown-chart";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
@@ -49,14 +50,7 @@ export default function ReportsPage() {
       if (selectedProject) p.set("projectId", selectedProject);
       if (apiStart) p.set("startDate", apiStart);
       if (apiEnd) p.set("endDate", apiEnd);
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `report-${Date.now()}.${fmt === "excel" ? "xlsx" : fmt === "word" ? "doc" : "html"}`;
-      a.click(); window.URL.revokeObjectURL(url);
+      await downloadReportFile(p, `buildspark-report-${Date.now()}`);
       toast.success(`Downloaded as ${fmt.toUpperCase()}`);
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }
@@ -76,7 +70,7 @@ export default function ReportsPage() {
           <h1 className="text-2xl font-display font-bold">Accountability reports</h1>
           <p className="text-sm text-muted-foreground">Who received money, who spent it, versus what, and what still needs an explanation</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           {(["pdf", "excel", "word"] as const).map(fmt => (
             <motion.button key={fmt} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={() => handleDownload(fmt)} disabled={!!downloading}

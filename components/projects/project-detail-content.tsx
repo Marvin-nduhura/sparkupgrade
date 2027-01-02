@@ -77,7 +77,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
   };
 
   return (
-    <div className="pb-24 md:pb-8">
+    <div className="min-w-0">
       {/* Hero Header */}
       <div className="relative h-48 sm:h-64 bg-gradient-to-br from-brand-600 to-brand-800 overflow-hidden">
         {project.imageUrl ? (
@@ -145,7 +145,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
 
       {/* Stats Bar */}
       <div className="bg-card border-b border-border">
-        <div className="grid grid-cols-4 divide-x divide-border">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-border">
           {[
             { label: "Received", value: formatCurrency(totalReceived), color: "text-green-600", sub: "" },
             { label: "Committed spend", value: formatCurrency(totalSpent), color: "text-red-500", sub: "" },
@@ -170,8 +170,8 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
       </div>
 
       {/* Tabs */}
-      <div className="bg-card border-b border-border sticky top-16 z-20">
-        <div className="flex overflow-x-auto scrollbar-hide px-4">
+      <div className="bg-card border-b border-border sticky top-14 z-20">
+        <div className="flex overflow-x-auto scrollbar-hide px-2 sm:px-4">
           {tabs.map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
               className={cn("flex items-center gap-1.5 px-3 py-3 text-xs font-medium whitespace-nowrap border-b-2 transition-all",
@@ -891,7 +891,7 @@ function ProjectUsageModal({ type, projectId, onClose, onSuccess }: {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Quantity *</label>
               <input {...register("quantity", { valueAsNumber: true, required: true, min: 0.01 })}
@@ -1087,7 +1087,7 @@ function ProjectAddReceivedModal({ projectId, onClose, onSuccess }: {
           <button onClick={onClose} className="p-2 hover:bg-muted rounded-xl"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Amount (UGX) *</label>
               <input {...register("amount", { valueAsNumber: true, required: true, min: 1 })} type="number" min="1" className="input-styled text-lg font-bold" />
@@ -1101,7 +1101,7 @@ function ProjectAddReceivedModal({ projectId, onClose, onSuccess }: {
             <label className="text-sm font-medium mb-1.5 block">Source *</label>
             <input {...register("source", { required: true })} placeholder="e.g., Company Account, Client Payment" className="input-styled" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Method</label>
               <select {...register("paymentMethod")} className="input-styled">

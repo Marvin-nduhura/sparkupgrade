@@ -71,9 +71,16 @@
 
 @layer base {
   * { @apply border-border; }
+  html, body {
+    @apply overflow-x-hidden h-full;
+    overscroll-behavior: none;
+  }
   body {
     @apply bg-background text-foreground font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  img, svg, video, canvas {
+    @apply max-w-full;
   }
   h1, h2, h3, h4, h5, h6 { @apply font-display; }
 }
@@ -91,12 +98,12 @@
 
   /* Stats card */
   .stats-card {
-    @apply relative overflow-hidden rounded-2xl p-6 shadow-card hover:shadow-card-hover transition-all duration-300;
+    @apply relative overflow-hidden rounded-2xl p-4 sm:p-6 shadow-card hover:shadow-card-hover transition-all duration-300 min-w-0;
   }
 
   /* Action button */
   .btn-brand {
-    @apply bg-gradient-brand text-white font-semibold px-6 py-3 rounded-xl shadow-brand hover:shadow-brand-lg hover:scale-105 active:scale-95 transition-all duration-200;
+    @apply bg-gradient-brand text-white font-semibold px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl shadow-brand hover:shadow-brand-lg hover:scale-[1.02] active:scale-95 transition-all duration-200 text-sm whitespace-nowrap;
   }
 
   /* Sidebar item */
@@ -108,11 +115,17 @@
   }
 
   /* Data table */
+  .table-wrap {
+    @apply overflow-x-auto -mx-3 sm:mx-0 px-3 sm:px-0;
+  }
+  .data-table {
+    @apply min-w-[36rem] w-full;
+  }
   .data-table th {
-    @apply bg-muted/50 font-semibold text-muted-foreground text-xs uppercase tracking-wider px-4 py-3;
+    @apply bg-muted/50 font-semibold text-muted-foreground text-xs uppercase tracking-wider px-3 sm:px-4 py-3;
   }
   .data-table td {
-    @apply px-4 py-3 border-b border-border text-sm;
+    @apply px-3 sm:px-4 py-3 border-b border-border text-sm;
   }
   .data-table tr:hover td {
     @apply bg-muted/30;
@@ -137,12 +150,23 @@
 
   /* Section header */
   .section-header {
-    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6;
+    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 min-w-0;
+  }
+  .section-header > div:first-child {
+    @apply min-w-0;
+  }
+  .section-header h1 {
+    @apply text-xl sm:text-2xl break-words;
+  }
+  .section-header .btn-brand,
+  .section-header > button,
+  .section-header > a {
+    @apply w-full sm:w-auto justify-center;
   }
 
   /* Page container */
   .page-container {
-    @apply p-4 sm:p-6 lg:p-8 space-y-6 max-w-screen-2xl mx-auto;
+    @apply p-3 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 max-w-screen-2xl mx-auto w-full min-w-0;
   }
 
   /* Skeleton loader */
@@ -156,9 +180,10 @@
     transform: translateX(-100%);
   }
 
-  /* Bottom nav — visible on all screen sizes */
+  /* Bottom nav — phones only */
   .bottom-nav {
     @apply bg-background/95 backdrop-blur-xl border-t border-border;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   /* Floating action button */

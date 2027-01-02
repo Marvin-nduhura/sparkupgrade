@@ -227,7 +227,7 @@ function ReceivedModal({ record, projects, onClose, onSuccess }: {
               </select>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Amount (UGX) *</label>
               <input {...register("amount", { valueAsNumber: true, required: true, min: 1 })} type="number" min="1" className="input-styled" />
@@ -241,7 +241,7 @@ function ReceivedModal({ record, projects, onClose, onSuccess }: {
             <label className="text-sm font-medium mb-1.5 block">Source *</label>
             <input {...register("source", { required: true })} placeholder="e.g., Company Account, Client Payment" className="input-styled" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Method</label>
               <select {...register("paymentMethod")} className="input-styled">

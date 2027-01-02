@@ -6,11 +6,14 @@ import { handleApiError } from "@/lib/errors";
 import { format } from "date-fns";
 import { getPeriodDates } from "@/lib/dates";
 import { ACCOUNTING_BASIS } from "@/lib/accountability";
+import { assertPermission } from "@/lib/access";
+import { buildPdfBuffer } from "@/lib/pdf-report";
 
 export async function GET(req: NextRequest) {
   try {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    await assertPermission(session, "download_reports");
 
     const url = new URL(req.url);
     const fmt       = url.searchParams.get("format") || "pdf";
@@ -101,13 +104,15 @@ export async function GET(req: NextRequest) {
 
     const dateStr = format(new Date(), "yyyy-MM-dd");
 
-    // ── PDF / HTML ───────────────────────────────────────────────
     if (fmt === "pdf") {
-      const html = buildHtml(ctx);
-      return new NextResponse(html, {
+      const pdf = await buildPdfBuffer(ctx);
+      const bytes = new Uint8Array(pdf);
+      return new NextResponse(bytes, {
         headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Content-Disposition": `attachment; filename="BuildSpark-Report-${dateStr}.html"`,
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="BuildSpark-Report-${dateStr}.pdf"`,
+          "Cache-Control": "no-store",
+          "Content-Length": String(bytes.byteLength),
         },
       });
     }

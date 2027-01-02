@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { TrendingUp, Download, Loader2, ArrowLeft } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
+import { downloadReportFile } from "@/lib/client-download";
 import { useRouter } from "next/navigation";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
 import {
@@ -49,13 +50,7 @@ export default function FinancialReportPage() {
       if (projectId) p.set("projectId", projectId);
       if (apiStart) p.set("startDate", apiStart);
       if (apiEnd) p.set("endDate", apiEnd);
-      const res = await fetch(`/api/reports/download?${p}`);
-      if (!res.ok) throw new Error("Download failed");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url;
-      a.download = `financial-report-${Date.now()}.${fmt === "excel" ? "xlsx" : fmt === "word" ? "doc" : "html"}`;
-      a.click(); URL.revokeObjectURL(url);
+      await downloadReportFile(p, `financial-report-${Date.now()}`);
       toast.success(`Downloaded as ${fmt.toUpperCase()}`);
     } catch (e: any) { toast.error(e.message); }
     finally { setDownloading(""); }
@@ -66,15 +61,15 @@ export default function FinancialReportPage() {
 
   return (
     <div className="page-container">
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-3 mb-6">
         <button onClick={() => router.back()} className="p-2 hover:bg-muted rounded-xl transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="flex-1">
-          <h1 className="text-2xl font-display font-bold">Financial report</h1>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-display font-bold">Financial report</h1>
           <p className="text-sm text-muted-foreground">Funds in, committed spend, opening/closing position, and who owns each site</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(["pdf", "excel", "word"] as const).map(fmt => (
             <motion.button key={fmt} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={() => handleDownload(fmt)} disabled={!!downloading}

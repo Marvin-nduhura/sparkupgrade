@@ -87,6 +87,11 @@ export async function GET(req: NextRequest) {
         select: { receipt: true }, take: type ? limit * 3 : 20,
       });
       await addSource("office", office);
+      const officeIn = await prisma.officeIncome.findMany({
+        where: { receipt: { isNot: null } },
+        select: { receipt: true }, take: type ? limit * 3 : 20,
+      });
+      await addSource("office", officeIn);
     }
 
     // Deduplicate by receipt ID

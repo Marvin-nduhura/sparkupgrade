@@ -29,6 +29,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
       prisma.siteCharge.updateMany({ where: { receiptId: params.id }, data: { receiptId: null } }),
       prisma.otherExpense.updateMany({ where: { receiptId: params.id }, data: { receiptId: null } }),
       prisma.officeExpense.updateMany({ where: { receiptId: params.id }, data: { receiptId: null } }),
+      prisma.officeIncome.updateMany({ where: { receiptId: params.id }, data: { receiptId: null } }),
     ]);
 
     await prisma.receipt.delete({ where: { id: params.id } });

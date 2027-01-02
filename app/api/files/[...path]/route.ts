@@ -42,12 +42,14 @@ export async function GET(
       xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     };
     const contentType = contentTypes[ext] || "application/octet-stream";
+    const download = req.nextUrl.searchParams.get("download") === "1";
+    const filename = path.basename(filePath).replace(/"/g, "");
 
     return new NextResponse(buffer, {
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "private, max-age=3600",
-        "Content-Disposition": `inline; filename="${path.basename(filePath)}"`,
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
       },
     });
   } catch (err: any) {

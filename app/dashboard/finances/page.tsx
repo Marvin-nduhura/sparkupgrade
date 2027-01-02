@@ -30,6 +30,7 @@ export default function FinancesPage() {
     { href: "/dashboard/finances/received", label: "Money Received", icon: TrendingUp, desc: "Track all funds received on site", color: "bg-green-500" },
     { href: "/dashboard/finances/expenses", label: "Site Expenses", icon: TrendingDown, desc: "Utilities, charges, other costs", color: "bg-red-500" },
     { href: "/dashboard/finances/office", label: "Office Expenses", icon: CreditCard, desc: "Company office expenditures", color: "bg-amber-500" },
+    { href: "/dashboard/finances/office-income", label: "Office Income", icon: TrendingUp, desc: "Office and admin money received", color: "bg-emerald-500" },
     { href: "/dashboard/finances/transfers", label: "Money Transfers", icon: Send, desc: "Funds sent to site managers", color: "bg-blue-500" },
   ];
 
