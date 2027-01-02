@@ -12,6 +12,7 @@ import { cn, formatCurrency, formatDate, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { downloadReportFile } from "@/lib/client-download";
 import { useRouter } from "next/navigation";
+import { PageLoader } from "@/components/ui/page-loader";
 import { format } from "date-fns";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
 import { GlossaryPanel, MetricCard, ReportMeta } from "@/components/reports/accountability-ui";
@@ -96,7 +97,7 @@ export default function DailyReportPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+        <PageLoader />
       ) : projectReports.length === 0 ? (
         <div className="py-20 text-center">
           <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-20" />

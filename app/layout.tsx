@@ -4,9 +4,10 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "sonner";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { AuthProvider } from "@/components/providers/auth-provider";
-import { PWAInstallPrompt } from "@/components/pwa/install-prompt";
+import { AppInstallProvider, InstallAppBanner } from "@/components/pwa/app-install";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { AppleSplashLinks } from "@/components/pwa/apple-splash";
+import { LaunchSplash } from "@/components/pwa/launch-splash";
 
 export const metadata: Metadata = {
   title: {
@@ -49,10 +50,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f97316" },
-    { media: "(prefers-color-scheme: dark)", color: "#1e293b" },
-  ],
+  themeColor: "#f97316",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -71,12 +69,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <meta name="apple-touch-fullscreen" content="yes" />
         <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
         <link rel="apple-touch-icon" sizes="167x167" href="/icons/apple-touch-icon-167.png" />
         <link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152.png" />
         <link rel="apple-touch-icon" sizes="120x120" href="/icons/apple-touch-icon-120.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        {/* No crossorigin — Chrome on Android rejects credentialed manifests */}
         <link rel="manifest" href="/manifest.json" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -85,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppleSplashLinks />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){window.addEventListener("beforeinstallprompt",function(e){window.__pwaPrompt=e;window.dispatchEvent(new Event("pwa-ready"));});})();`,
+            __html: `(function(){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bsInstallEvent=e;});})();`,
           }}
         />
       </head>
@@ -98,9 +96,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               enableSystem
               disableTransitionOnChange={false}
             >
-              {children}
-              <RegisterServiceWorker />
-              <PWAInstallPrompt />
+              <LaunchSplash />
+              <AppInstallProvider>
+                {children}
+                <RegisterServiceWorker />
+                <InstallAppBanner />
+              </AppInstallProvider>
               <Toaster
                 position="top-right"
                 richColors

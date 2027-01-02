@@ -14,7 +14,7 @@ import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { cn, getInitials, getAvatarColor } from "@/lib/utils";
 import { useRef } from "react";
-import { PWAInstallButton, PWAInstallCard } from "@/components/pwa/install-prompt";
+import { InstallAppButton, InstallAppCard } from "@/components/pwa/app-install";
 
 const THEMES = [
   { id: "system", label: "System", icon: Monitor },
@@ -48,7 +48,7 @@ export default function SettingsPage() {
           <p className="text-sm text-muted-foreground">Manage your account and preferences</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <PWAInstallButton />
+          <InstallAppButton />
           <motion.button
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
             onClick={() => signOut({ callbackUrl: "/login" })}
@@ -224,7 +224,7 @@ function AppearanceTab({ theme, setTheme }: { theme: string | undefined; setThem
       <h3 className="font-display font-semibold">Appearance</h3>
       <div>
         <p className="text-sm font-medium mb-3">Install app</p>
-        <PWAInstallCard />
+        <InstallAppCard />
       </div>
       <div>
         <p className="text-sm font-medium mb-3">Theme Mode</p>

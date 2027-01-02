@@ -8,10 +8,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Eye, EyeOff, Mail, Lock, HardHat, Loader2,
+  Eye, EyeOff, Mail, Lock, Loader2,
   Building2, Chrome, AlertCircle
 } from "lucide-react";
 import { toast } from "sonner";
+import { InstallAppButton } from "@/components/pwa/app-install";
+import { BrandMark, PageLoader } from "@/components/ui/page-loader";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -102,9 +104,8 @@ function LoginForm() {
           transition={{ delay: 0.2 }}
           className="text-center mb-8"
         >
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl mb-4"
-            style={{ background: "linear-gradient(135deg,#f97316,#c2410c)", boxShadow: "0 8px 25px rgba(249,115,22,0.5)" }}>
-            <HardHat className="w-10 h-10 text-white" />
+          <div className="inline-flex mb-4">
+            <BrandMark size={56} className="rounded-2xl" />
           </div>
           <h1 className="text-3xl font-bold text-white" style={{ fontFamily: "system-ui, sans-serif" }}>
             Build<span style={{ color: "#fb923c" }}>Spark</span>
@@ -228,9 +229,9 @@ function LoginForm() {
           </p>
         </motion.div>
 
-        <p className="text-center text-xs text-slate-500 mt-4">
-          Install BuildSpark from your browser: Chrome/Edge menu → Install app. iPhone: Safari → Share → Add to Home Screen.
-        </p>
+        <div className="mt-4">
+          <InstallAppButton dark label="Install BuildSpark as an app" />
+        </div>
         <p className="text-center text-xs text-slate-600 mt-3">
           © 2024 Spark Construction Limited. All rights reserved.
         </p>
@@ -243,7 +244,7 @@ export default function LoginPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center bg-slate-900">
-        <div className="text-white text-sm">Loading...</div>
+        <PageLoader />
       </div>
     }>
       <LoginForm />

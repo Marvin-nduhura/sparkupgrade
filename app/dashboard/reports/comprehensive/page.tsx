@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { downloadReportFile } from "@/lib/client-download";
 import { useRouter } from "next/navigation";
 import { ReceiptViewModal } from "@/components/purchases/receipt-view-modal";
+import { PageLoader } from "@/components/ui/page-loader";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
 import {
   ExceptionsPanel, GlossaryPanel, MetricCard, PeriodNarrative, ReportMeta,
@@ -243,7 +244,7 @@ export default function ComprehensiveReportPage() {
       />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+        <PageLoader />
       ) : (
         <div className="space-y-6 mt-4">
           <ReportMeta

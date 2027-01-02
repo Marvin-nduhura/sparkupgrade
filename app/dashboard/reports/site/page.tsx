@@ -10,6 +10,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { downloadReportFile } from "@/lib/client-download";
 import { PeriodSelector, usePeriodDates, type PeriodState } from "@/components/reports/period-selector";
+import { PageLoader } from "@/components/ui/page-loader";
 import {
   ExceptionsPanel, GlossaryPanel, MetricCard, OwnerLine, PeriodNarrative,
   ReportMeta, FundUseBar,
@@ -89,9 +90,7 @@ export default function SiteManagerReportPage() {
       />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20 mt-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       ) : (
         <div className="space-y-4 mt-4">
           <ReportMeta

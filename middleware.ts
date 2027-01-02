@@ -5,8 +5,9 @@ import { roleRedirect } from "@/lib/rbac";
 
 // Paths that never need auth
 const PUBLIC_PATHS = [
-  "/login", "/api/auth", "/api/pesapal/ipn",
-  "/_next", "/icons", "/screenshots", "/splash", "/uploads",
+  "/login", "/api/auth", "/api/pesapal/ipn", "/api/app",
+  "/_next", "/icons", "/screenshots", "/splash", "/uploads", "/downloads",
+  "/.well-known",
   "/manifest.json", "/sw.js", "/workbox-", "/favicon",
   "/offline.html", "/browserconfig.xml",
 ];
@@ -51,6 +52,6 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|favicon-|icons/|screenshots/|splash/|uploads/|manifest.json|offline.html|browserconfig.xml|sw.js|workbox-).+)",
+    "/((?!_next/static|_next/image|favicon.ico|favicon-|icons/|screenshots/|splash/|uploads/|downloads/|manifest.json|offline.html|browserconfig.xml|sw.js|workbox-|\\.well-known/).+)",
   ],
 };

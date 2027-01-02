@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Map, Navigation, MapPin, Building2, Users, Loader2, ExternalLink } from "lucide-react";
+import { Map, Navigation, MapPin, Building2, Users, ExternalLink } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 import dynamic from "next/dynamic";
+import { PageLoader } from "@/components/ui/page-loader";
 
 // Dynamic import to avoid SSR issues with Leaflet
-const ProjectMap = dynamic(() => import("@/components/map/project-map"), { ssr: false, loading: () => <div className="h-[500px] bg-muted rounded-2xl flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div> });
+const ProjectMap = dynamic(() => import("@/components/map/project-map"), { ssr: false, loading: () => <div className="h-64 sm:h-[420px] bg-muted rounded-2xl flex items-center justify-center"><PageLoader /></div> });
 
 export default function MapPage() {
   const [selectedProject, setSelectedProject] = useState<string>("");

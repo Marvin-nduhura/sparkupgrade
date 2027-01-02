@@ -10,6 +10,7 @@ import {
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { ExceptionsPanel, GlossaryPanel, MetricCard, OwnerLine, ReportMeta } from "@/components/reports/accountability-ui";
 import { toast } from "sonner";
+import { PageLoader } from "@/components/ui/page-loader";
 import { downloadReportFile } from "@/lib/client-download";
 import { format, getYear, getMonth, getDaysInMonth, startOfMonth, endOfMonth } from "date-fns";
 import { useRouter } from "next/navigation";
@@ -246,9 +247,7 @@ export default function BalanceSheetPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       ) : (
         <div className="space-y-5">
           {/* Header card */}

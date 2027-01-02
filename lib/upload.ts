@@ -24,13 +24,11 @@ const MAX_IMAGE_BASE64_MB = 4;
  * Local dev: public/uploads — served statically
  */
 function getStorageMode(): "volume" | "public" | "tmp_base64" {
-  // Fly.io: volume mounted at /data
   if (process.env.FLY_APP_NAME) return "volume";
-  // Render paid or any platform with PERSISTENT_DISK=true
   if (process.env.PERSISTENT_DISK === "true") return "public";
-  // Production without persistent disk (Render free) → base64 for images
+  // Render without a disk: filesystem is wiped on every deploy/restart
+  if (process.env.RENDER === "true") return "tmp_base64";
   if (process.env.NODE_ENV === "production") return "tmp_base64";
-  // Local dev
   return "public";
 }
 

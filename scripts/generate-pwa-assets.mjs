@@ -7,6 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const iconsDir = join(root, "public", "icons");
 const splashDir = join(root, "public", "splash");
 const shotsDir = join(root, "public", "screenshots");
+const srcSvg = join(iconsDir, "icon.svg");
 const src512 = join(iconsDir, "icon-512x512.png");
 
 mkdirSync(splashDir, { recursive: true });
@@ -32,21 +33,24 @@ async function logoOnOrange(size) {
 }
 
 async function maskable(size, out) {
-  const logo = await logoOnOrange(Math.round(size * 0.62));
+  const inner = await sharp(srcSvg)
+    .resize(Math.round(size * 0.72), Math.round(size * 0.72))
+    .png()
+    .toBuffer();
   await sharp({
     create: { width: size, height: size, channels: 4, background: ORANGE },
   })
-    .composite([{ input: logo, gravity: "centre" }])
+    .composite([{ input: inner, gravity: "centre" }])
     .png()
     .toFile(out);
 }
 
 async function appleTouch(size, out) {
-  await sharp(src512).resize(size, size).png().toFile(out);
+  await sharp(srcSvg).resize(size, size).png().toFile(out);
 }
 
 async function splash(w, h, out) {
-  const logoSize = Math.round(Math.min(w, h) * 0.22);
+  const logoSize = Math.round(Math.min(w, h) * 0.14);
   const logo = await sharp(src512)
     .resize(logoSize, logoSize, { fit: "contain", background: ORANGE })
     .png()
@@ -84,10 +88,19 @@ async function screenshot(w, h, title, subtitle, phone, out) {
   await sharp(svg).png().toFile(out);
 }
 
-if (!existsSync(src512)) {
-  console.error("Missing", src512);
+if (!existsSync(srcSvg)) {
+  console.error("Missing", srcSvg);
   process.exit(1);
 }
+
+await sharp(srcSvg).png().toFile(src512);
+await sharp(srcSvg).resize(384, 384).png().toFile(join(iconsDir, "icon-384x384.png"));
+await sharp(srcSvg).resize(192, 192).png().toFile(join(iconsDir, "icon-192x192.png"));
+await sharp(srcSvg).resize(152, 152).png().toFile(join(iconsDir, "icon-152x152.png"));
+await sharp(srcSvg).resize(144, 144).png().toFile(join(iconsDir, "icon-144x144.png"));
+await sharp(srcSvg).resize(128, 128).png().toFile(join(iconsDir, "icon-128x128.png"));
+await sharp(srcSvg).resize(96, 96).png().toFile(join(iconsDir, "icon-96x96.png"));
+await sharp(srcSvg).resize(72, 72).png().toFile(join(iconsDir, "icon-72x72.png"));
 
 await maskable(192, join(iconsDir, "maskable-192x192.png"));
 await maskable(512, join(iconsDir, "maskable-512x512.png"));

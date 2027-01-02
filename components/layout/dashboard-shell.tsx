@@ -6,7 +6,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard, Building2, Package, DollarSign, FileText,
-  Users, Settings, Bell, Menu, X, ChevronRight, HardHat,
+  Users, Settings, Bell, Menu, X, ChevronRight,
   BarChart3, Send, Receipt, Shield, LogOut,
   Map, Camera, ClipboardList, TrendingUp, Wrench,
   Home, ChevronDown, Search, Moon, Sun, Monitor,
@@ -20,6 +20,7 @@ import type { Session } from "next-auth";
 import { NotificationsDropdown } from "@/components/notifications/notifications-dropdown";
 import { GlobalSearch } from "@/components/ui/global-search";
 import { LocationTracker } from "@/components/location/location-tracker";
+import { BrandMark } from "@/components/ui/page-loader";
 import { UserRole } from "@prisma/client";
 
 type AdminPanel = "admin" | "site";
@@ -206,7 +207,7 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
     .join(" › ") || "Dashboard";
 
   return (
-    <div className="flex flex-col h-[100dvh] max-h-[100dvh] bg-background overflow-hidden">
+    <div className="fixed inset-0 flex flex-col bg-background overflow-hidden overscroll-none">
       <LocationTracker enabled={userRole === "SITE_MANAGER"} />
 
       {/* ── Top row: sidebar + main ── */}
@@ -262,8 +263,11 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
         {/* ── Main column ── */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
-          {/* Top bar */}
-          <header className="min-h-14 flex-shrink-0 bg-card/95 backdrop-blur-xl border-b border-border flex items-center px-2 sm:px-3 gap-1.5 sm:gap-2 sticky top-0 z-30 pt-[env(safe-area-inset-top)]">
+          {/* Top bar — pinned on phones so it does not scroll away */}
+          <header
+            className="fixed md:relative top-0 inset-x-0 z-40 min-h-14 flex-shrink-0 bg-card/95 backdrop-blur-xl border-b border-border flex items-center px-2 sm:px-3 gap-1.5 sm:gap-2 pt-[env(safe-area-inset-top)]"
+            style={{ transform: "translateZ(0)" }}
+          >
 
             {/* Mobile hamburger */}
             <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 rounded-xl hover:bg-muted transition-colors flex-shrink-0">
@@ -316,6 +320,11 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
               {getInitials(session.user.name)}
             </Link>
           </header>
+          <div
+            className="md:hidden flex-shrink-0"
+            style={{ height: "calc(3.5rem + env(safe-area-inset-top, 0px))" }}
+            aria-hidden
+          />
 
           {/* Extra bottom padding on phones so content clears the fixed dock */}
           <main className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-4">
@@ -372,10 +381,7 @@ function SidebarContents({
       {/* Logo row */}
       <div className="p-4 border-b border-border flex items-center justify-between flex-shrink-0">
         <Link href="/dashboard" className="flex items-center gap-3" onClick={onClose}>
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0"
-            style={{ background: "linear-gradient(135deg,#f97316,#c2410c)" }}>
-            <HardHat className="w-5 h-5 text-white" />
-          </div>
+          <BrandMark size={40} className="shadow-lg" />
           <div>
             <span className="font-bold text-lg">Build<span className="text-primary">Spark</span></span>
             <p className="text-[10px] text-muted-foreground leading-none">Spark Construction</p>

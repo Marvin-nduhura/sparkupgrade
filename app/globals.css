@@ -79,8 +79,13 @@
     @apply bg-background text-foreground font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
-  img, svg, video, canvas {
+  img, video, canvas {
     @apply max-w-full;
+  }
+  /* Do not max-width SVGs — Lucide icons blow up to full column width on mobile */
+  svg {
+    max-width: none;
+    flex-shrink: 0;
   }
   h1, h2, h3, h4, h5, h6 { @apply font-display; }
 }
@@ -225,6 +230,14 @@
   .no-tap-highlight { -webkit-tap-highlight-color: transparent; }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
   .safe-top { padding-top: env(safe-area-inset-top); }
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+@keyframes bs-loader {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
 }
 
 /* Leaflet map overrides */

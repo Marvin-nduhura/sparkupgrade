@@ -84,7 +84,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
           <img src={project.imageUrl} alt={project.name} className="w-full h-full object-cover opacity-60" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center opacity-20">
-            <HardHat className="w-32 h-32 text-white" />
+            <HardHat className="w-16 h-16 sm:w-20 sm:h-20 text-white" />
           </div>
         )}
         {/* Gradient overlay */}
@@ -170,7 +170,7 @@ export function ProjectDetailContent({ project, session, totalReceived, totalSpe
       </div>
 
       {/* Tabs */}
-      <div className="bg-card border-b border-border sticky top-14 z-20">
+      <div className="bg-card border-b border-border sticky top-0 z-20">
         <div className="flex overflow-x-auto scrollbar-hide px-2 sm:px-4">
           {tabs.map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}

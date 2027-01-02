@@ -6,6 +6,9 @@ import path from "path";
 
 function getUploadBase(): string {
   if (process.env.FLY_APP_NAME) return "/data/uploads";
+  if (process.env.RENDER === "true" && process.env.PERSISTENT_DISK !== "true") {
+    return "/tmp/buildspark-uploads";
+  }
   if (process.env.NODE_ENV === "production" && process.env.PERSISTENT_DISK !== "true") {
     return "/tmp/buildspark-uploads";
   }
