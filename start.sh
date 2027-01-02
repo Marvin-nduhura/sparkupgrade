@@ -1,15 +1,19 @@
 #!/bin/sh
-# BuildSpark container entrypoint.
-# Schema + seed are applied out-of-band (via fly mpg proxy) and are already
-# present; this script just starts the server. It keeps best-effort retries
-# that are safe to fail.
+# Docker entrypoint for Render (and any other host).
+# Do not switch the paid Render service to Node — this image is the runtime.
 
 set -e
 
 echo "==> BuildSpark starting..."
 
-# Best-effort schema push (direct connection). Missing CLI files are fine —
-# schema is already applied; app queries still work.
+if [ -n "$DATABASE_URL" ] && ! echo "$DATABASE_URL" | grep -q "sslmode="; then
+  case "$DATABASE_URL" in
+    *\?*) DATABASE_URL="${DATABASE_URL}&sslmode=require" ;;
+    *)    DATABASE_URL="${DATABASE_URL}?sslmode=require" ;;
+  esac
+  export DATABASE_URL
+fi
+
 if [ -f ./node_modules/.bin/prisma ] && [ -f ./prisma/schema.prisma ]; then
   echo "--> Ensuring database schema..."
   DATABASE_URL="${DIRECT_DATABASE_URL:-$DATABASE_URL}" \
@@ -30,5 +34,8 @@ else
   echo "--> Seed deps not bundled; skipping seed"
 fi
 
-echo "--> Launching Next.js server on 0.0.0.0:3000..."
+PORT="${PORT:-3000}"
+export PORT
+export HOSTNAME="${HOSTNAME:-0.0.0.0}"
+echo "--> Launching Next.js on ${HOSTNAME}:${PORT}..."
 exec node server.js
