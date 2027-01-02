@@ -1,19 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Download, HardHat, Share, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { Download, HardHat, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   captureInstallEvent,
   clearCapturedInstallEvent,
   detectPlatform,
-  getCapturedInstallEvent,
   isStandalone,
-  platformHelp,
   triggerNativeInstall,
-  type BeforeInstallPromptEvent,
   type InstallPlatform,
 } from "@/lib/app-install";
 
@@ -36,9 +33,6 @@ export function AppInstallProvider({ children }: { children?: React.ReactNode })
       captureInstallEvent(event);
       window.dispatchEvent(new Event("bs-install-ready"));
     };
-    const existing = getCapturedInstallEvent();
-    if (existing) window.dispatchEvent(new Event("bs-install-ready"));
-
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
@@ -49,128 +43,47 @@ export function AppInstallProvider({ children }: { children?: React.ReactNode })
 function useAppInstall() {
   const [installed, setInstalled] = useState(false);
   const [platform, setPlatform] = useState<InstallPlatform>("other");
-  const [event, setEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [busy, setBusy] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const canNavigatorInstall =
-    typeof navigator !== "undefined" && typeof navigator.install === "function";
 
   useEffect(() => {
     setInstalled(isStandalone());
     setPlatform(detectPlatform());
-    setEvent(getCapturedInstallEvent());
-
-    const sync = () => setEvent(getCapturedInstallEvent());
     const onInstalled = () => {
       setInstalled(true);
-      setEvent(null);
       clearCapturedInstallEvent();
     };
-    window.addEventListener("bs-install-ready", sync);
     window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("bs-install-ready", sync);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
   const install = useCallback(async () => {
     if (installed) return;
     setBusy(true);
     try {
-      const result = await triggerNativeInstall(event);
+      const result = await triggerNativeInstall();
       if (result.ok) {
-        setInstalled(true);
-        setEvent(null);
-        toast.success("BuildSpark is installing on this device.");
+        toast.success("Download started. Open BuildSpark.apk to install.");
         return;
       }
-      if (result.reason === "dismissed") return;
-      setHelpOpen(true);
+      toast.error(result.error || "Download failed");
     } finally {
       setBusy(false);
     }
-  }, [event, installed]);
+  }, [installed]);
 
-  return {
-    installed,
-    platform,
-    event,
-    busy,
-    helpOpen,
-    setHelpOpen,
-    canNavigatorInstall,
-    canPrompt: Boolean(event) || canNavigatorInstall,
-    install,
-  };
-}
-
-function HelpSheet({
-  platform,
-  onClose,
-  dark,
-}: {
-  platform: InstallPlatform;
-  onClose: () => void;
-  dark?: boolean;
-}) {
-  const help = platformHelp(platform);
-  return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4">
-      <button className="absolute inset-0 bg-black/50" onClick={onClose} aria-label="Close" />
-      <motion.div
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 24, opacity: 0 }}
-        className={cn(
-          "relative w-full max-w-md rounded-2xl p-5 shadow-2xl",
-          dark ? "bg-slate-900 text-white border border-white/10" : "bg-card border border-border"
-        )}
-      >
-        <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-orange-500 flex items-center justify-center flex-shrink-0">
-            {platform.startsWith("ios") ? (
-              <Share className="w-5 h-5 text-white" />
-            ) : (
-              <Download className="w-5 h-5 text-white" />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold">{help.title}</p>
-            <ol className="mt-2 space-y-1.5 text-sm text-muted-foreground list-decimal pl-4">
-              {help.steps.map((step) => (
-                <li key={step} className={dark ? "text-slate-300" : undefined}>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-muted" aria-label="Close">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-4 w-full py-2.5 rounded-xl bg-orange-500 text-white text-sm font-semibold"
-        >
-          Done
-        </button>
-      </motion.div>
-    </div>
-  );
+  return { installed, platform, busy, install };
 }
 
 export function InstallAppButton({
   className,
   dark,
-  label = "Install app",
+  label = "Download Android app",
 }: {
   className?: string;
   dark?: boolean;
   label?: string;
 }) {
-  const { installed, platform, busy, helpOpen, setHelpOpen, install } = useAppInstall();
+  const { installed, busy, install } = useAppInstall();
 
   if (installed) {
     return (
@@ -189,29 +102,22 @@ export function InstallAppButton({
   }
 
   return (
-    <>
-      <motion.button
-        type="button"
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scale: 0.98 }}
-        onClick={install}
-        disabled={busy}
-        className={
-          className ||
-          (dark
-            ? "w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white bg-white/10 border border-white/15"
-            : "btn-brand flex items-center justify-center gap-2 text-sm whitespace-nowrap")
-        }
-      >
-        <Download className="w-4 h-4" />
-        {busy ? "Installing…" : label}
-      </motion.button>
-      <AnimatePresence>
-        {helpOpen && (
-          <HelpSheet platform={platform} onClose={() => setHelpOpen(false)} dark={dark} />
-        )}
-      </AnimatePresence>
-    </>
+    <motion.button
+      type="button"
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={install}
+      disabled={busy}
+      className={
+        className ||
+        (dark
+          ? "w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white bg-white/10 border border-white/15"
+          : "btn-brand flex items-center justify-center gap-2 text-sm whitespace-nowrap")
+      }
+    >
+      <Download className="w-4 h-4" />
+      {busy ? "Downloading…" : label}
+    </motion.button>
   );
 }
 
@@ -222,25 +128,22 @@ export function InstallAppCard() {
       <div className="rounded-2xl border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 p-4">
         <p className="font-semibold text-sm">BuildSpark is installed</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Open it from your home screen, app list, Start menu, or Dock.
+          Open it from your home screen or app list.
         </p>
       </div>
     );
   }
   return (
     <div className="rounded-2xl border border-border p-4 space-y-3">
-      <p className="font-semibold text-sm">Install as an application</p>
-        <p className="text-xs text-muted-foreground">
-          Installs BuildSpark from https://buildspark.site on this phone or computer. Uninstall any old copy that still opens sparkupgrade.fly.dev.
-        </p>
+      <p className="font-semibold text-sm">Android app</p>
+      <p className="text-xs text-muted-foreground">Download BuildSpark.apk and install it.</p>
       <InstallAppButton className="btn-brand w-full text-sm flex items-center justify-center gap-2" />
     </div>
   );
 }
 
 export function InstallAppBanner() {
-  const { installed, platform, event, canNavigatorInstall, busy, helpOpen, setHelpOpen, install } =
-    useAppInstall();
+  const { installed, busy, install } = useAppInstall();
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
@@ -248,69 +151,55 @@ export function InstallAppBanner() {
       setHidden(true);
       return;
     }
-    if (platform === "android" || event || canNavigatorInstall) {
-      setHidden(false);
-      return;
-    }
-    if (platform.startsWith("ios")) {
-      const t = window.setTimeout(() => setHidden(false), 1200);
-      return () => window.clearTimeout(t);
-    }
-  }, [installed, event, canNavigatorInstall, platform]);
+    setHidden(false);
+  }, [installed]);
 
   if (installed || hidden) return null;
 
   return (
-    <>
-      <motion.div
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-3 right-3 md:left-auto md:right-6 md:w-96 z-[60]"
-        role="dialog"
-        aria-label="Install BuildSpark"
-      >
-        <div className="bg-card border border-border rounded-2xl shadow-2xl p-4 relative">
-          <button
-            onClick={() => {
-              setHidden(true);
-              try {
-                localStorage.setItem(DISMISS_KEY, String(Date.now()));
-              } catch {
-                /* ignore */
-              }
-            }}
-            className="absolute top-3 right-3 p-1.5 hover:bg-muted rounded-lg"
-            aria-label="Dismiss"
-          >
-            <X className="w-3.5 h-3.5 text-muted-foreground" />
-          </button>
-          <div className="flex items-start gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-2xl flex items-center justify-center flex-shrink-0">
-              <HardHat className="w-6 h-6 text-white" />
-            </div>
-            <div className="pr-6">
-              <p className="font-bold text-sm">Install BuildSpark</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {platform === "android"
-                  ? "Install from Chrome on this site. Do not use the old Fly.io APK."
-                  : "Install it as an app on this phone or computer."}
-              </p>
-            </div>
+    <motion.div
+      initial={{ y: 24, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-6 left-3 right-3 md:left-auto md:right-6 md:w-96 z-[60]"
+      role="dialog"
+      aria-label="Download BuildSpark"
+    >
+      <div className="bg-card border border-border rounded-2xl shadow-2xl p-4 relative">
+        <button
+          onClick={() => {
+            setHidden(true);
+            try {
+              localStorage.setItem(DISMISS_KEY, String(Date.now()));
+            } catch {
+              /* ignore */
+            }
+          }}
+          className="absolute top-3 right-3 p-1.5 hover:bg-muted rounded-lg"
+          aria-label="Dismiss"
+        >
+          <X className="w-3.5 h-3.5 text-muted-foreground" />
+        </button>
+        <div className="flex items-start gap-3">
+          <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-700 rounded-2xl flex items-center justify-center flex-shrink-0">
+            <HardHat className="w-6 h-6 text-white" />
           </div>
-          <button
-            type="button"
-            onClick={install}
-            disabled={busy}
-            className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            {busy ? "Installing…" : "Install"}
-          </button>
+          <div className="pr-6">
+            <p className="font-bold text-sm">Get the Android app</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Download BuildSpark.apk and open the file to install.
+            </p>
+          </div>
         </div>
-      </motion.div>
-      <AnimatePresence>
-        {helpOpen && <HelpSheet platform={platform} onClose={() => setHelpOpen(false)} />}
-      </AnimatePresence>
-    </>
+        <button
+          type="button"
+          onClick={install}
+          disabled={busy}
+          className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {busy ? "Downloading…" : "Download APK"}
+        </button>
+      </div>
+    </motion.div>
   );
 }
