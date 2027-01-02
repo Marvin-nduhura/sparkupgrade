@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -95,7 +95,21 @@ function ProfileTab({ session, onUpdate }: any) {
   const [loading, setLoading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const { register, handleSubmit } = useForm({ defaultValues: { name: session?.user?.name || "", phone: "" } });
+  const { data: profile } = useQuery({
+    queryKey: ["my-profile"],
+    queryFn: async () => {
+      const r = await fetch("/api/profile");
+      if (!r.ok) throw new Error("Failed to load profile");
+      return r.json();
+    },
+  });
+  const { register, handleSubmit, reset } = useForm({ defaultValues: { name: session?.user?.name || "", phone: "" } });
+
+  useEffect(() => {
+    const name = profile?.name || session?.user?.name || "";
+    const phone = profile?.phone || "";
+    if (name || phone) reset({ name, phone });
+  }, [profile, session, reset]);
 
   const handleAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

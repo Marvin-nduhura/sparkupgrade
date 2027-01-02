@@ -31,6 +31,12 @@ export async function POST(req: NextRequest) {
       });
       if (!assignment) return NextResponse.json({ error: "No access to this project" }, { status: 403 });
     }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json({ error: "Payment amount must be greater than zero" }, { status: 400 });
+    }
+    if (purchase.amountDue <= 0) {
+      return NextResponse.json({ error: "This purchase is already fully paid" }, { status: 400 });
+    }
     if (amount > purchase.amountDue) {
       return NextResponse.json({ error: `Amount exceeds balance due: ${purchase.amountDue}` }, { status: 400 });
     }

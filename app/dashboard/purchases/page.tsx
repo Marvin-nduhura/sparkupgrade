@@ -242,6 +242,15 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
   };
 
   const onSubmit = async (data: any) => {
+    const paid = Number(data.initialPayment) || 0;
+    if (paid < 0) {
+      toast.error("Payment cannot be negative");
+      return;
+    }
+    if (paid > totalAmount) {
+      toast.error("Payment cannot exceed the purchase total");
+      return;
+    }
     setLoading(true);
     try {
       const formData = new FormData();
@@ -348,8 +357,24 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-sm font-medium mb-1.5 block">Initial Payment (UGX)</label>
-              <input {...register("initialPayment", { valueAsNumber: true })} type="number" min="0" max={totalAmount} className="input-styled" />
-              <p className="text-xs text-muted-foreground mt-1">Balance: {formatCurrency(Math.max(0, totalAmount - initialPayment))}</p>
+              <input
+                {...register("initialPayment", {
+                  valueAsNumber: true,
+                  min: 0,
+                  max: totalAmount,
+                  validate: (v) => (Number(v) || 0) <= totalAmount || "Cannot exceed purchase total",
+                })}
+                type="number"
+                min={0}
+                max={totalAmount}
+                step="any"
+                className="input-styled"
+              />
+              {initialPayment > totalAmount ? (
+                <p className="text-xs text-red-500 mt-1">Cannot pay more than {formatCurrency(totalAmount)}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-1">Balance: {formatCurrency(Math.max(0, totalAmount - initialPayment))}</p>
+              )}
             </div>
             <div>
               <label className="text-sm font-medium mb-1.5 block">Payment Method</label>
@@ -391,7 +416,7 @@ function CreatePurchaseModal({ onClose, onSuccess }: { onClose: () => void; onSu
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl border border-border text-sm font-medium hover:bg-muted">Cancel</button>
-            <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex-1 btn-brand py-3 text-sm flex items-center justify-center gap-2">
+            <motion.button type="submit" disabled={loading || initialPayment > totalAmount} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex-1 btn-brand py-3 text-sm flex items-center justify-center gap-2">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Receipt className="w-4 h-4" />}
               {loading ? "Processing..." : "Record Purchase"}
             </motion.button>

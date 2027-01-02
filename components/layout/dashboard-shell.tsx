@@ -127,6 +127,7 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [panel, setPanel] = useState<AdminPanel>("site");
+  const [entityTitle, setEntityTitle] = useState("");
   const pathname = usePathname();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -201,9 +202,69 @@ export function DashboardShell({ children, session }: { children: React.ReactNod
     };
   }, []);
 
+  useEffect(() => {
+    const parts = pathname.split("/").filter(Boolean);
+    const id = parts.find((s) => /^c[a-z0-9]{20,}$/i.test(s));
+    if (!id) {
+      setEntityTitle("");
+      return;
+    }
+    let cancelled = false;
+    const load = async () => {
+      try {
+        if (pathname.includes("/projects/")) {
+          const r = await fetch(`/api/projects/${id}`);
+          const d = await r.json();
+          if (!cancelled) setEntityTitle(d?.name || "");
+        } else if (pathname.includes("/users/")) {
+          const r = await fetch(`/api/users/${id}`);
+          const d = await r.json();
+          if (!cancelled) setEntityTitle(d?.name || d?.user?.name || "");
+        } else {
+          if (!cancelled) setEntityTitle("");
+        }
+      } catch {
+        if (!cancelled) setEntityTitle("");
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [pathname]);
+
+  const BREADCRUMB_LABELS: Record<string, string> = {
+    projects: "Projects",
+    inventory: "Inventory",
+    usage: "Usage",
+    purchases: "Purchases",
+    finances: "Finances",
+    received: "Money Received",
+    expenses: "Site Expenses",
+    office: "Office Expenses",
+    "office-income": "Office Income",
+    transfers: "Transfers",
+    requests: "Requests",
+    reports: "Reports",
+    comprehensive: "Comprehensive",
+    daily: "Daily Report",
+    financial: "Financial",
+    "balance-sheet": "Balance Sheet",
+    analytics: "Analytics",
+    receipts: "Receipts",
+    media: "Site Media",
+    map: "Map View",
+    notifications: "Notifications",
+    admin: "Admin",
+    users: "Users",
+    "audit-logs": "Audit Logs",
+    settings: "Settings",
+  };
+
   const breadcrumb = pathname
     .split("/").filter(Boolean).slice(1)
-    .map(s => s.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()))
+    .map((s) => {
+      if (/^c[a-z0-9]{20,}$/i.test(s)) return entityTitle || "Details";
+      return BREADCRUMB_LABELS[s] || s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    })
     .join(" › ") || "Dashboard";
 
   return (

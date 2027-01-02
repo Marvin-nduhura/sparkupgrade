@@ -38,11 +38,13 @@ function MapController({ projects, selectedId }: { projects: any[]; selectedId: 
   useEffect(() => {
     if (selectedId) {
       const p = projects.find(p => p.id === selectedId);
-      if (p?.latitude && p?.longitude) {
-        map.flyTo([p.latitude, p.longitude], 16, { duration: 1.2 });
+      const lat = Number(p?.latitude);
+      const lng = Number(p?.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        map.flyTo([lat, lng], 16, { duration: 1.2 });
       }
     } else if (projects.length > 0) {
-      const bounds = L.latLngBounds(projects.map(p => [p.latitude, p.longitude]));
+      const bounds = L.latLngBounds(projects.map(p => [Number(p.latitude), Number(p.longitude)]));
       map.fitBounds(bounds, { padding: [40, 40] });
     }
   }, [selectedId, projects, map]);

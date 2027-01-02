@@ -14,7 +14,7 @@ const ProjectMap = dynamic(() => import("@/components/map/project-map"), { ssr: 
 export default function MapPage() {
   const [selectedProject, setSelectedProject] = useState<string>("");
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["projects-map"],
     queryFn: async () => {
       const res = await fetch("/api/projects?limit=100");
@@ -32,8 +32,14 @@ export default function MapPage() {
     },
   });
 
+  const hasGps = (p: any) => {
+    const lat = Number(p?.latitude);
+    const lng = Number(p?.longitude);
+    return Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+  };
+
   const projects = data?.projects || [];
-  const projectsWithCoords = projects.filter((p: any) => p.latitude && p.longitude);
+  const projectsWithCoords = projects.filter(hasGps);
   const managers = locationData?.managers || [];
 
   return (
@@ -42,7 +48,9 @@ export default function MapPage() {
         <div>
           <h1 className="text-2xl font-display font-bold">Site Map</h1>
           <p className="text-sm text-muted-foreground">
-            {projectsWithCoords.length} projects with GPS
+            {isLoading
+              ? "Loading sites…"
+              : `${projectsWithCoords.length} project${projectsWithCoords.length === 1 ? "" : "s"} with GPS`}
             {managers.length > 0 ? ` • ${managers.length} managers sharing location` : ""}
           </p>
         </div>
@@ -68,7 +76,7 @@ export default function MapPage() {
                 <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                   <MapPin className="w-3 h-3" />{project.location}
                 </p>
-                {project.latitude && project.longitude ? (
+                {hasGps(project) ? (
                   <p className="text-[10px] text-green-600 mt-1 flex items-center gap-1">
                     <Navigation className="w-3 h-3" />GPS: {Number(project.latitude).toFixed(4)}, {Number(project.longitude).toFixed(4)}
                   </p>
@@ -76,7 +84,7 @@ export default function MapPage() {
                   <p className="text-[10px] text-muted-foreground mt-1">No GPS coordinates set</p>
                 )}
               </div>
-              {project.latitude && project.longitude && (
+              {hasGps(project) && (
                 <a href={`https://www.openstreetmap.org/directions?to=${project.latitude}%2C${project.longitude}`} target="_blank" rel="noopener noreferrer"
                   onClick={e => e.stopPropagation()}
                   className="p-1.5 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors flex-shrink-0">
@@ -88,7 +96,7 @@ export default function MapPage() {
         ))}
       </div>
 
-      {projectsWithCoords.length === 0 && (
+      {!isLoading && projectsWithCoords.length === 0 && (
         <div className="py-16 text-center">
           <Map className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-20" />
           <h3 className="font-semibold mb-2">No GPS data yet</h3>

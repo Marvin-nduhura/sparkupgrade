@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
     const purchaseDate = formData.get("purchaseDate") as string;
     const description = formData.get("description") as string;
     const itemsJson = formData.get("items") as string;
-    const initialPayment = parseFloat(formData.get("initialPayment") as string || "0");
+    const initialPaymentRaw = parseFloat(formData.get("initialPayment") as string || "0");
     const paymentMethod = formData.get("paymentMethod") as string;
     const receiptFile = formData.get("receipt") as File | null;
 
@@ -89,9 +89,22 @@ export async function POST(req: NextRequest) {
 
     const items = JSON.parse(itemsJson);
     const totalAmount = items.reduce(
-      (sum: number, item: any) => sum + item.quantity * item.unitPrice,
+      (sum: number, item: any) => sum + Number(item.quantity) * Number(item.unitPrice),
       0
     );
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+      return NextResponse.json({ error: "Purchase total must be greater than zero" }, { status: 400 });
+    }
+    if (!Number.isFinite(initialPaymentRaw) || initialPaymentRaw < 0) {
+      return NextResponse.json({ error: "Payment cannot be negative" }, { status: 400 });
+    }
+    if (initialPaymentRaw > totalAmount) {
+      return NextResponse.json(
+        { error: `Payment cannot exceed the purchase total of ${totalAmount}` },
+        { status: 400 }
+      );
+    }
+    const initialPayment = Math.min(initialPaymentRaw, totalAmount);
 
     // Process receipt with AI
     let receiptId: string | undefined;
@@ -129,7 +142,7 @@ export async function POST(req: NextRequest) {
         purchasedById: session.user.id,
         totalAmount,
         amountPaid: initialPayment,
-        amountDue: totalAmount - initialPayment,
+        amountDue: Math.max(0, totalAmount - initialPayment),
         paymentStatus: initialPayment >= totalAmount ? "COMPLETED" : "PARTIAL",
         purchaseDate: new Date(purchaseDate),
         description,

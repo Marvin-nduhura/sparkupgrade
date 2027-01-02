@@ -30,6 +30,15 @@ export function AddInstallmentModal({ purchase, onClose, onSuccess }: { purchase
   };
 
   const onSubmit = async (data: any) => {
+    const paid = Number(data.amount) || 0;
+    if (paid <= 0) {
+      toast.error("Payment must be greater than zero");
+      return;
+    }
+    if (paid > purchase.amountDue) {
+      toast.error("Payment cannot exceed the remaining balance");
+      return;
+    }
     setLoading(true);
     try {
       const formData = new FormData();
@@ -73,7 +82,9 @@ export function AddInstallmentModal({ purchase, onClose, onSuccess }: { purchase
           <div>
             <label className="text-sm font-medium mb-1.5 block">Amount (UGX) *</label>
             <input {...register("amount", { valueAsNumber: true, required: true, min: 1, max: purchase.amountDue })} type="number" min="1" max={purchase.amountDue} className="input-styled text-lg font-bold" />
-            {amount > 0 && (
+            {amount > purchase.amountDue ? (
+              <p className="text-xs text-red-500 mt-1">Cannot pay more than {formatCurrency(purchase.amountDue)}</p>
+            ) : amount > 0 && (
               <p className="text-xs text-muted-foreground mt-1">
                 After this: <span className="text-green-600 font-medium">{formatCurrency(purchase.amountPaid + amount)}</span> paid, <span className="text-red-500 font-medium">{formatCurrency(Math.max(0, purchase.amountDue - amount))}</span> remaining
               </p>
@@ -112,7 +123,7 @@ export function AddInstallmentModal({ purchase, onClose, onSuccess }: { purchase
           </div>
           <div className="flex gap-3">
             <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl border border-border text-sm hover:bg-muted">Cancel</button>
-            <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex-1 btn-brand py-3 text-sm flex items-center justify-center gap-2">
+            <motion.button type="submit" disabled={loading || amount > purchase.amountDue || amount <= 0} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex-1 btn-brand py-3 text-sm flex items-center justify-center gap-2">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
               {loading ? "Processing..." : "Record Payment"}
             </motion.button>

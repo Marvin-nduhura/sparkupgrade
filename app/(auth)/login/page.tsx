@@ -35,6 +35,14 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/providers")
+      .then((r) => r.json())
+      .then((p) => setGoogleEnabled(!!p?.google))
+      .catch(() => setGoogleEnabled(false));
+  }, []);
 
   const {
     register,
@@ -200,28 +208,30 @@ function LoginForm() {
             </motion.button>
           </form>
 
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/10" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="px-3 text-xs text-slate-500" style={{ background: "transparent" }}>or continue with</span>
-            </div>
-          </div>
+          {googleEnabled && (
+            <>
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/10" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="px-3 text-xs text-slate-500" style={{ background: "transparent" }}>or continue with</span>
+                </div>
+              </div>
 
-          {/* Google */}
-          <motion.button
-            onClick={handleGoogleSignIn}
-            disabled={isGoogleLoading}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-medium text-white transition-all disabled:opacity-70"
-            style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}
-          >
-            {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Chrome className="w-4 h-4" />}
-            Continue with Google
-          </motion.button>
+              <motion.button
+                onClick={handleGoogleSignIn}
+                disabled={isGoogleLoading}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="w-full flex items-center justify-center gap-3 py-3 rounded-xl text-sm font-medium text-white transition-all disabled:opacity-70"
+                style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)" }}
+              >
+                {isGoogleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Chrome className="w-4 h-4" />}
+                Continue with Google
+              </motion.button>
+            </>
+          )}
 
           <p className="text-center text-xs text-slate-500 mt-6">
             Don&apos;t have an account?{" "}
