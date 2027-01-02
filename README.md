@@ -53,17 +53,13 @@ Open [http://localhost:3000](http://localhost:3000)
 2. Sign up at [render.com](https://render.com)
 
 ### Steps
-1. Go to Render Dashboard → **New** → **Blueprint**
-2. Connect your GitHub repo
-3. Render will detect `render.yaml` automatically
-4. Set environment variables:
-   - `NEXTAUTH_URL` → your Render URL (e.g. `https://buildspark.onrender.com`)
-   - `NEXTAUTH_SECRET` → any random 32+ char string
-   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` → from Google Cloud Console
-   - `GEMINI_API_KEY` → your Gemini API key
-   - `PESAPAL_CONSUMER_KEY` / `PESAPAL_CONSUMER_SECRET` → from PesaPal dashboard
-   - `NEXT_PUBLIC_APP_URL` → same as `NEXTAUTH_URL`
-5. Click **Apply**
+Do **not** use Blueprint. Use the web service and Postgres you already created.
+
+1. Open the existing Web Service (URL like `https://buildspark-sbm3.onrender.com`)
+2. Connect GitHub repo `Marvin-nduhura/sparkupgrade`, branch `main`
+3. Build: `npm install --legacy-peer-deps && npx prisma generate && npm run build`
+4. Start: `sh scripts/render-start.sh`
+5. Link the existing Postgres and set env vars on that service (`DATABASE_URL` = Internal Database URL + `?sslmode=require`)
 
 ### Post-deploy
 After first deploy, run the seed:
