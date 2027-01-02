@@ -6,6 +6,18 @@ set -e
 
 echo "==> BuildSpark starting..."
 
+if [ -z "${AUTH_SECRET:-}" ] && [ -z "${NEXTAUTH_SECRET:-}" ]; then
+  echo "FATAL: Set AUTH_SECRET and NEXTAUTH_SECRET (same random 32+ char value) on the Render service."
+  echo "Also set NEXTAUTH_URL=https://buildspark.site and AUTH_TRUST_HOST=true"
+  exit 1
+fi
+if [ -n "${NEXTAUTH_SECRET:-}" ] && [ -z "${AUTH_SECRET:-}" ]; then
+  export AUTH_SECRET="$NEXTAUTH_SECRET"
+fi
+if [ -n "${AUTH_SECRET:-}" ] && [ -z "${NEXTAUTH_SECRET:-}" ]; then
+  export NEXTAUTH_SECRET="$AUTH_SECRET"
+fi
+
 if [ -n "$DATABASE_URL" ] && ! echo "$DATABASE_URL" | grep -q "sslmode="; then
   case "$DATABASE_URL" in
     *\?*) DATABASE_URL="${DATABASE_URL}&sslmode=require" ;;
